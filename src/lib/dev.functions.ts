@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Reward } from "./game.server";
+import type { Rarity } from "./game-data";
 
 export const devLogin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -53,7 +54,7 @@ export const devSetRate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     (data: {
-      rarity: string;
+      rarity: Rarity;
       rate: number;
       fragment_value: number;
       exchange_cost: number;
@@ -93,7 +94,7 @@ export const devSetShopItem = createServerFn({ method: "POST" })
 export const devSetCard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (data: { id?: string; card_no: number; name: string; rarity: string; points: number; image_url: string; active: boolean }) =>
+    (data: { id?: string; card_no: number; name: string; rarity: Rarity; points: number; image_url: string; active: boolean }) =>
       data,
   )
   .handler(async ({ data, context }) => {
@@ -138,7 +139,7 @@ export const devCreateCode = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("redeem_codes").insert({
       code,
       max_uses: data.max_uses,
-      reward: data.reward as never,
+      reward: data.reward as unknown as null,
       expires_at: data.expires_at || null,
       created_by: context.userId,
     });
@@ -170,7 +171,7 @@ export const devSendMail = createServerFn({ method: "POST" })
     await supabaseAdmin.from("mail_messages").insert({
       title: data.title.trim(),
       body: data.body.trim(),
-      reward: data.reward as never,
+      reward: data.reward as unknown as null,
       target_user: data.target_user || null,
       created_by: context.userId,
     });
