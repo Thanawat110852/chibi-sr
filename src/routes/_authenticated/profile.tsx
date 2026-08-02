@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { property: "og:description", content: "ระดับนักสะสมและประวัติกิจกรรมของคุณ" },
     ],
   }),
-  component: Profile;
+  component: Profile,
 });
 
 function Profile() {
