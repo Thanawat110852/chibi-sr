@@ -19,8 +19,8 @@ export function bkk(): { date: string; hour: number } {
   };
 }
 
-export async function log(userId: string, kind: string, detail: Record<string, unknown>) {
-  await supabaseAdmin.from("activity_log").insert({ user_id: userId, kind, detail });
+export async function log(userId: string, kind: string, detail: Record<string, never> | object) {
+  await supabaseAdmin.from("activity_log").insert({ user_id: userId, kind, detail: detail as never });
 }
 
 export async function assertNotBanned(userId: string) {
@@ -62,7 +62,7 @@ async function getProfileRaw(userId: string) {
 
 export async function refreshDaily(p: Profile): Promise<Profile> {
   const { date, hour } = bkk();
-  const patch: Record<string, unknown> = {};
+  const patch: Record<string, string | number | boolean> = {};
   let free = p.free_opens;
   let noon = p.claimed_noon;
   let evening = p.claimed_evening;
@@ -92,7 +92,7 @@ export async function refreshDaily(p: Profile): Promise<Profile> {
     patch['claimed_evening'] = evening;
     const { data, error } = await supabaseAdmin
       .from("profiles")
-      .update(patch)
+      .update(patch as never)
       .eq("id", p.id)
       .select("*")
       .single();
