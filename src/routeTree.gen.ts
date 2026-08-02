@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedCollectionRouteImport } from './routes/_authenticated/collection'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedMissionsRouteImport } from './routes/_authenticated/missions'
 import { Route as AuthenticatedOpenRouteImport } from './routes/_authenticated/open'
 import { Route as AuthenticatedShopRouteImport } from './routes/_authenticated/shop'
 
@@ -35,6 +36,11 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMissionsRoute = AuthenticatedMissionsRouteImport.update({
+  id: '/missions',
+  path: '/missions',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOpenRoute = AuthenticatedOpenRouteImport.update({
   id: '/open',
   path: '/open',
@@ -50,6 +56,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
   '/shop': typeof AuthenticatedShopRoute
 }
@@ -57,6 +64,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
   '/shop': typeof AuthenticatedShopRoute
 }
@@ -66,20 +74,22 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/collection': typeof AuthenticatedCollectionRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/missions': typeof AuthenticatedMissionsRoute
   '/_authenticated/open': typeof AuthenticatedOpenRoute
   '/_authenticated/shop': typeof AuthenticatedShopRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/collection' | '/home' | '/open' | '/shop'
+  fullPaths: '/' | '/collection' | '/home' | '/missions' | '/open' | '/shop'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/collection' | '/home' | '/open' | '/shop'
+  to: '/' | '/collection' | '/home' | '/missions' | '/open' | '/shop'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/collection'
     | '/_authenticated/home'
+    | '/_authenticated/missions'
     | '/_authenticated/open'
     | '/_authenticated/shop'
   fileRoutesById: FileRoutesById
@@ -119,6 +129,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/missions': {
+      id: '/_authenticated/missions'
+      path: '/missions'
+      fullPath: '/missions'
+      preLoaderRoute: typeof AuthenticatedMissionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/open': {
       id: '/_authenticated/open'
       path: '/open'
@@ -139,6 +156,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCollectionRoute: typeof AuthenticatedCollectionRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedMissionsRoute: typeof AuthenticatedMissionsRoute
   AuthenticatedOpenRoute: typeof AuthenticatedOpenRoute
   AuthenticatedShopRoute: typeof AuthenticatedShopRoute
 }
@@ -146,6 +164,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCollectionRoute: AuthenticatedCollectionRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedMissionsRoute: AuthenticatedMissionsRoute,
   AuthenticatedOpenRoute: AuthenticatedOpenRoute,
   AuthenticatedShopRoute: AuthenticatedShopRoute,
 }
