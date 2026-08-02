@@ -16,6 +16,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedMailRouteImport } from './routes/_authenticated/mail'
 import { Route as AuthenticatedMissionsRouteImport } from './routes/_authenticated/missions'
 import { Route as AuthenticatedOpenRouteImport } from './routes/_authenticated/open'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
 import { Route as AuthenticatedRedeemRouteImport } from './routes/_authenticated/redeem'
 import { Route as AuthenticatedShopRouteImport } from './routes/_authenticated/shop'
@@ -54,6 +55,11 @@ const AuthenticatedOpenRoute = AuthenticatedOpenRouteImport.update({
   path: '/open',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRankingRoute = AuthenticatedRankingRouteImport.update({
   id: '/ranking',
   path: '/ranking',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/redeem': typeof AuthenticatedRedeemRoute
   '/shop': typeof AuthenticatedShopRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/redeem': typeof AuthenticatedRedeemRoute
   '/shop': typeof AuthenticatedShopRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/mail': typeof AuthenticatedMailRoute
   '/_authenticated/missions': typeof AuthenticatedMissionsRoute
   '/_authenticated/open': typeof AuthenticatedOpenRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
   '/_authenticated/redeem': typeof AuthenticatedRedeemRoute
   '/_authenticated/shop': typeof AuthenticatedShopRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/mail'
     | '/missions'
     | '/open'
+    | '/profile'
     | '/ranking'
     | '/redeem'
     | '/shop'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/mail'
     | '/missions'
     | '/open'
+    | '/profile'
     | '/ranking'
     | '/redeem'
     | '/shop'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mail'
     | '/_authenticated/missions'
     | '/_authenticated/open'
+    | '/_authenticated/profile'
     | '/_authenticated/ranking'
     | '/_authenticated/redeem'
     | '/_authenticated/shop'
@@ -198,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/ranking': {
       id: '/_authenticated/ranking'
       path: '/ranking'
@@ -228,6 +247,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMailRoute: typeof AuthenticatedMailRoute
   AuthenticatedMissionsRoute: typeof AuthenticatedMissionsRoute
   AuthenticatedOpenRoute: typeof AuthenticatedOpenRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
   AuthenticatedRedeemRoute: typeof AuthenticatedRedeemRoute
   AuthenticatedShopRoute: typeof AuthenticatedShopRoute
@@ -239,6 +259,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMailRoute: AuthenticatedMailRoute,
   AuthenticatedMissionsRoute: AuthenticatedMissionsRoute,
   AuthenticatedOpenRoute: AuthenticatedOpenRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,
   AuthenticatedRedeemRoute: AuthenticatedRedeemRoute,
   AuthenticatedShopRoute: AuthenticatedShopRoute,
