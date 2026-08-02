@@ -141,7 +141,6 @@ export const devCreateCode = createServerFn({ method: "POST" })
       max_uses: data.max_uses,
       reward: data.reward as unknown as null,
       expires_at: data.expires_at || null,
-      created_by: context.userId,
     });
     if (error) throw new Error("โค้ดนี้มีอยู่แล้ว");
     return { ok: true, code };
@@ -173,7 +172,6 @@ export const devSendMail = createServerFn({ method: "POST" })
       body: data.body.trim(),
       reward: data.reward as unknown as null,
       target_user: data.target_user || null,
-      created_by: context.userId,
     });
     return { ok: true };
   });
@@ -201,7 +199,6 @@ export const devBan = createServerFn({ method: "POST" })
       user_id: data.userId,
       reason: data.reason || "ละเมิดกฎการใช้งาน",
       end_at: end,
-      created_by: context.userId,
     });
     return { ok: true, end };
   });
