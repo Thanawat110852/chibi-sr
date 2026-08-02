@@ -19,7 +19,7 @@ export function CardTile({
 }: {
   card: { card_no: number; name: string; rarity: string; points: number; image_url: string };
   owned: boolean;
-  copies?: number;
+  copies?: number | undefined;
   onClick?: () => void;
 }) {
   const rarity = card.rarity as Rarity;
