@@ -1,0 +1,599 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  public: {
+    Tables: {
+      activity_log: {
+        Row: {
+          created_at: string
+          detail: Json
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bans: {
+        Row: {
+          active: boolean
+          created_at: string
+          end_at: string
+          id: string
+          reason: string
+          start_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          end_at: string
+          id?: string
+          reason?: string
+          start_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          end_at?: string
+          id?: string
+          reason?: string
+          start_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      cards: {
+        Row: {
+          active: boolean
+          card_no: number
+          created_at: string
+          id: string
+          image_url: string
+          name: string
+          points: number
+          rarity: Database["public"]["Enums"]["rarity"]
+        }
+        Insert: {
+          active?: boolean
+          card_no: number
+          created_at?: string
+          id?: string
+          image_url: string
+          name: string
+          points: number
+          rarity: Database["public"]["Enums"]["rarity"]
+        }
+        Update: {
+          active?: boolean
+          card_no?: number
+          created_at?: string
+          id?: string
+          image_url?: string
+          name?: string
+          points?: number
+          rarity?: Database["public"]["Enums"]["rarity"]
+        }
+        Relationships: []
+      }
+      code_redemptions: {
+        Row: {
+          code_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          code_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          code_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "code_redemptions_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "redeem_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drop_rates: {
+        Row: {
+          enabled: boolean
+          exchange_cost: number
+          fragment_value: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          rate: number
+        }
+        Insert: {
+          enabled?: boolean
+          exchange_cost: number
+          fragment_value: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          rate: number
+        }
+        Update: {
+          enabled?: boolean
+          exchange_cost?: number
+          fragment_value?: number
+          rarity?: Database["public"]["Enums"]["rarity"]
+          rate?: number
+        }
+        Relationships: []
+      }
+      game_state: {
+        Row: {
+          first_finished_at: string | null
+          first_finisher: string | null
+          id: boolean
+        }
+        Insert: {
+          first_finished_at?: string | null
+          first_finisher?: string | null
+          id?: boolean
+        }
+        Update: {
+          first_finished_at?: string | null
+          first_finisher?: string | null
+          id?: boolean
+        }
+        Relationships: []
+      }
+      mail_claims: {
+        Row: {
+          claimed_at: string | null
+          mail_id: string
+          read_at: string | null
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          mail_id: string
+          read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          mail_id?: string
+          read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_claims_mail_id_fkey"
+            columns: ["mail_id"]
+            isOneToOne: false
+            referencedRelation: "mail_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          reward: Json
+          target_user: string | null
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          reward?: Json
+          target_user?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          reward?: Json
+          target_user?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      mission_claims: {
+        Row: {
+          claimed_at: string
+          mission_key: string
+          reward_text: string | null
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          mission_key: string
+          reward_text?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          mission_key?: string
+          reward_text?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bonus_opens: number
+          claimed_evening: boolean
+          claimed_noon: boolean
+          created_at: string
+          display_name: string
+          first_finisher: boolean
+          fragments: number
+          free_opens: number
+          id: string
+          last_reset_date: string
+          master_badge: boolean
+          msr_tickets: number
+          sr_points: number
+          transfer_tickets: number
+        }
+        Insert: {
+          avatar_url?: string | null
+          bonus_opens?: number
+          claimed_evening?: boolean
+          claimed_noon?: boolean
+          created_at?: string
+          display_name?: string
+          first_finisher?: boolean
+          fragments?: number
+          free_opens?: number
+          id: string
+          last_reset_date?: string
+          master_badge?: boolean
+          msr_tickets?: number
+          sr_points?: number
+          transfer_tickets?: number
+        }
+        Update: {
+          avatar_url?: string | null
+          bonus_opens?: number
+          claimed_evening?: boolean
+          claimed_noon?: boolean
+          created_at?: string
+          display_name?: string
+          first_finisher?: boolean
+          fragments?: number
+          free_opens?: number
+          id?: string
+          last_reset_date?: string
+          master_badge?: boolean
+          msr_tickets?: number
+          sr_points?: number
+          transfer_tickets?: number
+        }
+        Relationships: []
+      }
+      redeem_codes: {
+        Row: {
+          code: string
+          created_at: string
+          enabled: boolean
+          expires_at: string | null
+          id: string
+          max_uses: number
+          reward: Json
+          used_count: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          reward?: Json
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          enabled?: boolean
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          reward?: Json
+          used_count?: number
+        }
+        Relationships: []
+      }
+      shop_items: {
+        Row: {
+          code: string
+          description: string | null
+          enabled: boolean
+          id: string
+          name: string
+          price: number
+          sort_order: number
+        }
+        Insert: {
+          code: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name: string
+          price: number
+          sort_order?: number
+        }
+        Update: {
+          code?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name?: string
+          price?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      transfer_codes: {
+        Row: {
+          amount: number
+          code: string
+          created_at: string
+          expires_at: string
+          from_user: string
+          id: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          amount: number
+          code: string
+          created_at?: string
+          expires_at?: string
+          from_user: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          amount?: number
+          code?: string
+          created_at?: string
+          expires_at?: string
+          from_user?: string
+          id?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
+      user_cards: {
+        Row: {
+          card_id: string
+          copies: number
+          discovered_at: string
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          copies?: number
+          discovered_at?: string
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          copies?: number
+          discovered_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_cards_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "developer"
+      rarity: "R" | "SR" | "SSR" | "UR" | "LSR" | "MSR"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["developer"],
+      rarity: ["R", "SR", "SSR", "UR", "LSR", "MSR"],
+    },
+  },
+} as const
