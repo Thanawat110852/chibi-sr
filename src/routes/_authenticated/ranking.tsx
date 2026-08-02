@@ -1,0 +1,46 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getRanking } from "@/lib/game.functions";
+
+export const Route = createFileRoute("/_authenticated/ranking")({
+  head: () => ({
+    meta: [
+      { title: "อันดับนักสะสม — SR Card Collection" },
+      { name: "description", content: "จัดอันดับผู้เล่นตามจำนวนการ์ด การ์ด MSR และ SR Point" },
+      { property: "og:title", content: "อันดับนักสะสม" },
+      { property: "og:description", content: "ตารางอันดับผู้สะสมการ์ดจิบิ" },
+    ],
+  }),
+  component: Ranking,
+});
+
+function Ranking() {
+  const fn = useServerFn(getRanking);
+  const { data } = useQuery({ queryKey: ["ranking"], queryFn: () => fn() });
+
+  return (
+    <div className="space-y-3">
+      <h1 className="text-xl font-extrabold">อันดับนักสะสม</h1>
+      {(data ?? []).map((p, i) => (
+        <div key={p.id} className="panel flex items-center gap-3 p-3">
+          <span className={`w-7 text-center font-extrabold ${i < 3 ? "text-gold" : "text-muted-foreground"}`}>
+            {i + 1}
+          </span>
+          <div className="flex-1">
+            <p className="text-sm font-bold">
+              {p.display_name} {p.master_badge && "🏅"} {p.first_finisher && "👑"}
+            </p>
+            <p className="text-[11px] text-muted-foreground">{p.tier}</p>
+          </div>
+          <div className="text-right text-[11px]">
+            <p className="font-bold">{p.cards}/65 ใบ</p>
+            <p className="text-muted-foreground">
+              MSR {p.msr} · ⭐ {p.sr_points}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

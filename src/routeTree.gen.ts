@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedCollectionRouteImport } from './routes/_authenticated/collection'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedMailRouteImport } from './routes/_authenticated/mail'
 import { Route as AuthenticatedMissionsRouteImport } from './routes/_authenticated/missions'
 import { Route as AuthenticatedOpenRouteImport } from './routes/_authenticated/open'
 import { Route as AuthenticatedShopRouteImport } from './routes/_authenticated/shop'
@@ -36,6 +37,11 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMailRoute = AuthenticatedMailRouteImport.update({
+  id: '/mail',
+  path: '/mail',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMissionsRoute = AuthenticatedMissionsRouteImport.update({
   id: '/missions',
   path: '/missions',
@@ -56,6 +62,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
   '/shop': typeof AuthenticatedShopRoute
@@ -64,6 +71,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
   '/open': typeof AuthenticatedOpenRoute
   '/shop': typeof AuthenticatedShopRoute
@@ -74,21 +82,24 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/collection': typeof AuthenticatedCollectionRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/mail': typeof AuthenticatedMailRoute
   '/_authenticated/missions': typeof AuthenticatedMissionsRoute
   '/_authenticated/open': typeof AuthenticatedOpenRoute
   '/_authenticated/shop': typeof AuthenticatedShopRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/collection' | '/home' | '/missions' | '/open' | '/shop'
+  fullPaths:
+    '/' | '/collection' | '/home' | '/mail' | '/missions' | '/open' | '/shop'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/collection' | '/home' | '/missions' | '/open' | '/shop'
+  to: '/' | '/collection' | '/home' | '/mail' | '/missions' | '/open' | '/shop'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/_authenticated/collection'
     | '/_authenticated/home'
+    | '/_authenticated/mail'
     | '/_authenticated/missions'
     | '/_authenticated/open'
     | '/_authenticated/shop'
@@ -129,6 +140,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/mail': {
+      id: '/_authenticated/mail'
+      path: '/mail'
+      fullPath: '/mail'
+      preLoaderRoute: typeof AuthenticatedMailRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/missions': {
       id: '/_authenticated/missions'
       path: '/missions'
@@ -156,6 +174,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCollectionRoute: typeof AuthenticatedCollectionRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedMailRoute: typeof AuthenticatedMailRoute
   AuthenticatedMissionsRoute: typeof AuthenticatedMissionsRoute
   AuthenticatedOpenRoute: typeof AuthenticatedOpenRoute
   AuthenticatedShopRoute: typeof AuthenticatedShopRoute
@@ -164,6 +183,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCollectionRoute: AuthenticatedCollectionRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedMailRoute: AuthenticatedMailRoute,
   AuthenticatedMissionsRoute: AuthenticatedMissionsRoute,
   AuthenticatedOpenRoute: AuthenticatedOpenRoute,
   AuthenticatedShopRoute: AuthenticatedShopRoute,
