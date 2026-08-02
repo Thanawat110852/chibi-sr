@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Rarity } from "./game-data";
+import type { Reward } from "./game.server";
 
 export const getState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -203,7 +204,7 @@ export const redeemCode = createServerFn({ method: "POST" })
       .from("redeem_codes")
       .update({ used_count: row.used_count + 1 })
       .eq("id", row.id);
-    const reward = (row.reward ?? {}) as g.Reward;
+    const reward = (row.reward ?? {}) as Reward;
     await g.applyReward(userId, reward);
     const text = g.rewardText(reward);
     await g.log(userId, "redeem", { code, reward: text });
@@ -325,7 +326,7 @@ export const claimMail = createServerFn({ method: "POST" })
       .maybeSingle();
     if (claim?.claimed_at) throw new Error("รับรางวัลแล้ว");
 
-    const reward = (mail.reward ?? {}) as g.Reward;
+    const reward = (mail.reward ?? {}) as Reward;
     await g.applyReward(userId, reward);
     await supabaseAdmin.from("mail_claims").upsert(
       {
