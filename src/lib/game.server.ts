@@ -128,7 +128,17 @@ export async function rollRarity(pool?: Rarity[]): Promise<Rarity> {
 }
 
 export type OpenResult = {
-  card: { id: string; card_no: number; name: string; rarity: Rarity; points: number; image_url: string };
+  card: {
+    id: string;
+    card_no: number;
+    name: string;
+    rarity: Rarity;
+    points: number;
+    image_url: string;
+    description: string;
+  };
+  firstDiscovery?: boolean;
+
   isNew: boolean;
   pointsGained: number;
   fragmentsGained: number;
