@@ -39,15 +39,51 @@ export async function assertNotBanned(userId: string) {
 
 export async function getProfile(userId: string, email?: string, name?: string) {
   const { data } = await supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle();
-  if (data) return await refreshDaily(data);
+  if (data) return await ensureFriendId(await refreshDaily(data));
   const { data: created, error } = await supabaseAdmin
     .from("profiles")
     .insert({ id: userId, display_name: name || email?.split("@")[0] || "Collector" })
     .select("*")
     .single();
   if (error) throw error;
-  return await refreshDaily(created);
+  return await ensureFriendId(await refreshDaily(created));
 }
+
+/** Friend ID 4 หลัก (1000-9999) ไม่ซ้ำกัน */
+export async function ensureFriendId(p: Profile): Promise<Profile> {
+  if (p.friend_id) return p;
+  for (let i = 0; i < 25; i++) {
+    const candidate = 1000 + Math.floor(Math.random() * 9000);
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .update({ friend_id: candidate })
+      .eq("id", p.id)
+      .is("friend_id", null)
+      .select("*")
+      .maybeSingle();
+    if (!error && data) return data;
+  }
+  return p;
+}
+
+/** แลก Jigsaw เป็น SR Point (2 ชิ้น = 1 point) */
+export async function exchangeJigsawFor(userId: string, pieces: number) {
+  if (!Number.isInteger(pieces) || pieces < JIGSAW_PER_POINT) {
+    throw new Error(`ต้องใช้ Jigsaw อย่างน้อย ${JIGSAW_PER_POINT} ชิ้น`);
+  }
+  const usable = pieces - (pieces % JIGSAW_PER_POINT);
+  const p = await getProfileRaw(userId);
+  if (p.jigsaw < usable) throw new Error("Jigsaw ไม่เพียงพอ");
+  const gained = usable / JIGSAW_PER_POINT;
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({ jigsaw: p.jigsaw - usable, sr_points: p.sr_points + gained })
+    .eq("id", userId);
+  if (error) throw error;
+  await log(userId, "jigsaw_exchange", { pieces: usable, gained });
+  return { used: usable, gained };
+}
+
 
 type Profile = Awaited<ReturnType<typeof getProfileRaw>>;
 async function getProfileRaw(userId: string) {
