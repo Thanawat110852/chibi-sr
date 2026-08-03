@@ -398,6 +398,14 @@ export async function loadState(userId: string, email?: string, name?: string) {
     isDeveloper: (roleRes.data ?? []).length > 0,
     unreadMail,
     firstFinisherTaken: Boolean(stateRes.data?.first_finisher),
+    discoveries: (discRes.data ?? []).map((d) => ({
+      id: d.id,
+      display_name: d.display_name,
+      rarity: d.rarity as Rarity,
+      card_name: d.card_name,
+      created_at: d.created_at,
+    })),
+
   };
 }
 
