@@ -9,16 +9,16 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "SR Card Collection — สะสมการ์ดอนิเมะจิบิ 65 ใบ" },
+      { title: "SR Card Collection — สะสมการ์ดอนิเมะจิบิ 67 ใบ" },
       {
         name: "description",
         content:
-          "เปิดการ์ดตัวละครอนิเมะสไตล์จิบิ 65 ใบ 6 ระดับความหาได้ยาก สะสม SR Point แลก Fragment ทำภารกิจ และไต่อันดับนักสะสม",
+          "เปิดการ์ดตัวละครอนิเมะสไตล์จิบิ 67 ใบ 6 ระดับความหาได้ยาก สะสม SR Point แลก Fragment ทำภารกิจ และไต่อันดับนักสะสม",
       },
       { property: "og:title", content: "SR Card Collection — สะสมการ์ดอนิเมะจิบิ" },
       {
         property: "og:description",
-        content: "เกมสะสมการ์ดจิบิ 65 ใบ ระบบกาชา Fragment ภารกิจ และอันดับนักสะสม",
+        content: "เกมสะสมการ์ดจิบิ 67 ใบ ระบบกาชา Fragment ภารกิจ และอันดับนักสะสม",
       },
     ],
   }),
@@ -83,7 +83,7 @@ function Landing() {
         <p className="text-xs font-semibold tracking-[0.35em] text-gold/80">ANIME CHIBI COLLECTION</p>
         <h1 className="gold-text mt-2 text-4xl font-extrabold sm:text-5xl">SR CARD COLLECTION</h1>
         <p className="mt-3 max-w-md text-sm text-muted-foreground">
-          สะสมการ์ดตัวละครจิบิทั้ง 65 ใบ ตั้งแต่ R จนถึง MSR ในตำนาน
+          สะสมการ์ดตัวละครจิบิทั้ง 67 ใบ ตั้งแต่ R จนถึง MSR ในตำนาน
           เปิดฟรีทุกวัน ทำภารกิจ แลก Fragment และขึ้นอันดับนักสะสมระดับ Master
         </p>
       </div>
@@ -135,7 +135,7 @@ function Landing() {
 
       <div className="mt-8 grid w-full max-w-sm grid-cols-3 gap-2 text-center text-[11px] text-muted-foreground">
         {[
-          ["65", "การ์ดจิบิ"],
+          ["67", "การ์ดจิบิ"],
           ["6", "ระดับความหายาก"],
           ["3+3", "เปิดฟรี/วัน"],
         ].map(([a, b]) => (
