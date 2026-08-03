@@ -349,7 +349,7 @@ export const getRanking = createServerFn({ method: "GET" })
     const { tierName } = await import("./game-data");
     const { data: profiles } = await supabaseAdmin
       .from("profiles")
-      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher");
+      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher, title, badges, friend_id");
     const { data: owned } = await supabaseAdmin
       .from("user_cards")
       .select("user_id, card_id, cards(rarity)");
