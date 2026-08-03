@@ -73,6 +73,9 @@ export type Database = {
           active: boolean
           card_no: number
           created_at: string
+          description: string
+          first_finder: string | null
+          first_found_at: string | null
           id: string
           image_url: string
           name: string
@@ -83,6 +86,9 @@ export type Database = {
           active?: boolean
           card_no: number
           created_at?: string
+          description?: string
+          first_finder?: string | null
+          first_found_at?: string | null
           id?: string
           image_url: string
           name: string
@@ -93,6 +99,9 @@ export type Database = {
           active?: boolean
           card_no?: number
           created_at?: string
+          description?: string
+          first_finder?: string | null
+          first_found_at?: string | null
           id?: string
           image_url?: string
           name?: string
@@ -126,6 +135,44 @@ export type Database = {
             columns: ["code_id"]
             isOneToOne: false
             referencedRelation: "redeem_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discoveries: {
+        Row: {
+          card_id: string
+          card_name: string
+          created_at: string
+          display_name: string
+          id: string
+          rarity: Database["public"]["Enums"]["rarity"]
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          card_name?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          rarity: Database["public"]["Enums"]["rarity"]
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          card_name?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          rarity?: Database["public"]["Enums"]["rarity"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discoveries_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
             referencedColumns: ["id"]
           },
         ]
@@ -252,6 +299,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          badges: string[]
           bonus_opens: number
           claimed_evening: boolean
           claimed_noon: boolean
@@ -260,15 +308,19 @@ export type Database = {
           first_finisher: boolean
           fragments: number
           free_opens: number
+          friend_id: number | null
           id: string
+          jigsaw: number
           last_reset_date: string
           master_badge: boolean
           msr_tickets: number
           sr_points: number
+          title: string
           transfer_tickets: number
         }
         Insert: {
           avatar_url?: string | null
+          badges?: string[]
           bonus_opens?: number
           claimed_evening?: boolean
           claimed_noon?: boolean
@@ -277,15 +329,19 @@ export type Database = {
           first_finisher?: boolean
           fragments?: number
           free_opens?: number
+          friend_id?: number | null
           id: string
+          jigsaw?: number
           last_reset_date?: string
           master_badge?: boolean
           msr_tickets?: number
           sr_points?: number
+          title?: string
           transfer_tickets?: number
         }
         Update: {
           avatar_url?: string | null
+          badges?: string[]
           bonus_opens?: number
           claimed_evening?: boolean
           claimed_noon?: boolean
@@ -294,11 +350,14 @@ export type Database = {
           first_finisher?: boolean
           fragments?: number
           free_opens?: number
+          friend_id?: number | null
           id?: string
+          jigsaw?: number
           last_reset_date?: string
           master_badge?: boolean
           msr_tickets?: number
           sr_points?: number
+          title?: string
           transfer_tickets?: number
         }
         Relationships: []
@@ -454,6 +513,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      gen_friend_id: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -464,7 +524,7 @@ export type Database = {
     }
     Enums: {
       app_role: "developer"
-      rarity: "R" | "SR" | "SSR" | "UR" | "LSR" | "MSR"
+      rarity: "R" | "SR" | "SSR" | "UR" | "LSR" | "MSR" | "TSR" | "OSR"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -593,7 +653,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["developer"],
-      rarity: ["R", "SR", "SSR", "UR", "LSR", "MSR"],
+      rarity: ["R", "SR", "SSR", "UR", "LSR", "MSR", "TSR", "OSR"],
     },
   },
 } as const

@@ -1,6 +1,6 @@
-export type Rarity = "R" | "SR" | "SSR" | "UR" | "LSR" | "MSR";
+export type Rarity = "R" | "SR" | "SSR" | "UR" | "LSR" | "MSR" | "TSR" | "OSR";
 
-export const RARITIES: Rarity[] = ["R", "SR", "SSR", "UR", "LSR", "MSR"];
+export const RARITIES: Rarity[] = ["R", "SR", "SSR", "UR", "LSR", "MSR", "TSR", "OSR"];
 
 export const RARITY_LABEL: Record<Rarity, string> = {
   R: "Rare",
@@ -9,6 +9,8 @@ export const RARITY_LABEL: Record<Rarity, string> = {
   UR: "Ultra Rare",
   LSR: "Legendary Super Rare",
   MSR: "Mythic Super Rare",
+  TSR: "Transcendent Super Rare",
+  OSR: "Origin Super Rare",
 };
 
 export const RARITY_STYLE: Record<Rarity, { text: string; ring: string; glow: string; bg: string }> =
@@ -44,15 +46,29 @@ export const RARITY_STYLE: Record<Rarity, { text: string; ring: string; glow: st
       glow: "shadow-[0_0_44px_0_var(--msr)]",
       bg: "bg-msr/20",
     },
+    TSR: {
+      text: "text-tsr",
+      ring: "ring-tsr/90",
+      glow: "shadow-[0_0_50px_0_var(--tsr)]",
+      bg: "bg-tsr/20",
+    },
+    OSR: {
+      text: "text-osr",
+      ring: "ring-osr/90",
+      glow: "shadow-[0_0_60px_2px_var(--osr)]",
+      bg: "bg-osr/25",
+    },
   };
+
+export const TOTAL_CARDS = 67;
 
 export const TIERS = [
   { min: 0, max: 15, name: "Beginner Collector" },
   { min: 16, max: 27, name: "Advanced Collector" },
   { min: 28, max: 40, name: "Expert Collector" },
   { min: 41, max: 50, name: "Elite Collector" },
-  { min: 51, max: 64, name: "Legend Collector" },
-  { min: 65, max: 65, name: "Master Collector" },
+  { min: 51, max: 66, name: "Legend Collector" },
+  { min: 67, max: 67, name: "Master Collector" },
 ];
 
 export function tierName(unique: number): string {
@@ -65,7 +81,40 @@ export const MISSIONS = [
   { key: "m2", need: 27, reward: "เปิดฟรี 3 ครั้ง" },
   { key: "m3", need: 40, reward: "MSR Special Pack 1 ครั้ง" },
   { key: "m4", need: 50, reward: "เปิดฟรี 6-7 ครั้ง (สุ่ม)" },
-  { key: "final", need: 65, reward: "Master Collector Badge + เปิดฟรี 10 ครั้ง" },
+  { key: "final", need: TOTAL_CARDS, reward: "Master Collector Badge + เปิดฟรี 10 ครั้ง" },
 ];
 
-export const TOTAL_CARDS = 65;
+/** ตราสัญลักษณ์ทั้งหมด (Badge System) */
+export const BADGES = [
+  { key: "first_open", icon: "🎴", name: "First Open", how: "เปิดการ์ดครั้งแรก" },
+  { key: "rare_hunter", icon: "🏹", name: "Rare Hunter", how: "สะสมการ์ดระดับ R ครบทุกใบ" },
+  { key: "mythic_owner", icon: "💠", name: "Mythic Owner", how: "ได้รับการ์ดระดับ MSR" },
+  { key: "transcendent", icon: "🕊️", name: "Transcendent", how: "ได้รับการ์ดระดับ TSR" },
+  { key: "origin_master", icon: "🌌", name: "Origin Master", how: "ได้รับการ์ดระดับ OSR" },
+  { key: "master_collector", icon: "🏅", name: "Master Collector", how: `สะสมครบ ${TOTAL_CARDS} ใบ` },
+  { key: "first_discovery", icon: "🔎", name: "First Discovery", how: "ค้นพบการ์ดหายากเป็นคนแรก" },
+] as const;
+
+export type BadgeKey = (typeof BADGES)[number]["key"];
+
+/** ฉายาผู้เล่น — เลือกอันแรกที่ผู้เล่นปลดล็อกได้ (สูงสุดก่อน) */
+export const TITLE_RULES: { badge: BadgeKey; title: string }[] = [
+  { badge: "origin_master", title: "Origin Seeker" },
+  { badge: "master_collector", title: "Legend Collector" },
+  { badge: "transcendent", title: "Transcendent One" },
+  { badge: "mythic_owner", title: "Mythic Owner" },
+  { badge: "first_discovery", title: "First Discovery" },
+  { badge: "rare_hunter", title: "Rare Hunter" },
+  { badge: "first_open", title: "Card Hunter" },
+];
+
+export function titleFromBadges(badges: string[]): string {
+  const hit = TITLE_RULES.find((t) => badges.includes(t.badge));
+  return hit ? hit.title : "Rookie Collector";
+}
+
+/** ระดับการ์ดที่ประกาศ Discovery เมื่อมีคนค้นพบเป็นคนแรก */
+export const DISCOVERY_RARITIES: Rarity[] = ["LSR", "MSR", "TSR", "OSR"];
+
+/** Jigsaw: 2 ชิ้น = 1 SR Point */
+export const JIGSAW_PER_POINT = 2;
