@@ -394,3 +394,58 @@ export const updateName = createServerFn({ method: "POST" })
     await supabaseAdmin.from("profiles").update({ display_name: name }).eq("id", context.userId);
     return { ok: true };
   });
+
+export const exchangeJigsaw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { pieces: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.exchangeJigsawFor(context.userId, data.pieces);
+  });
+
+/** ส่ง SR Point ให้เพื่อนด้วย Friend ID 4 หลัก */
+export const giftPoints = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { friendId: number; amount: number }) => data)
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    const amount = Math.floor(data.amount);
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error("จำนวนไม่ถูกต้อง");
+
+    const me = await supabaseAdmin
+      .from("profiles")
+      .select("id, sr_points, display_name, friend_id")
+      .eq("id", context.userId)
+      .single();
+    if (me.error) throw me.error;
+    if (me.data.friend_id === data.friendId) throw new Error("ไม่สามารถส่งให้ตัวเองได้");
+    if (me.data.sr_points < amount) throw new Error("SR Point ไม่เพียงพอ");
+
+    const target = await supabaseAdmin
+      .from("profiles")
+      .select("id, display_name, sr_points")
+      .eq("friend_id", data.friendId)
+      .maybeSingle();
+    if (!target.data) throw new Error("ไม่พบ Friend ID นี้");
+
+    await supabaseAdmin
+      .from("profiles")
+      .update({ sr_points: me.data.sr_points - amount })
+      .eq("id", context.userId);
+    await supabaseAdmin
+      .from("profiles")
+      .update({ sr_points: target.data.sr_points + amount })
+      .eq("id", target.data.id);
+    await supabaseAdmin.from("mail_messages").insert({
+      title: "🎁 ได้รับของขวัญ",
+      body: `${me.data.display_name} ส่ง ${amount} SR Point ให้คุณ`,
+      reward: {} as never,
+      target_user: target.data.id,
+    });
+    await g.log(context.userId, "gift_sent", { to: data.friendId, amount });
+    return { ok: true, to: target.data.display_name, amount };
+  });
+
