@@ -345,7 +345,7 @@ export function rewardText(r: Reward): string {
 
 export async function loadState(userId: string, email?: string, name?: string) {
   const profile = await getProfile(userId, email, name);
-  const [cardsRes, ownedRes, ratesRes, shopRes, claimsRes, banRes, roleRes, stateRes] =
+  const [cardsRes, ownedRes, ratesRes, shopRes, claimsRes, banRes, roleRes, stateRes, discRes] =
     await Promise.all([
       supabaseAdmin.from("cards").select("*").order("card_no"),
       supabaseAdmin.from("user_cards").select("card_id, copies, discovered_at").eq("user_id", userId),
@@ -361,7 +361,13 @@ export async function loadState(userId: string, email?: string, name?: string) {
         .maybeSingle(),
       supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "developer"),
       supabaseAdmin.from("game_state").select("*").eq("id", true).maybeSingle(),
+      supabaseAdmin
+        .from("discoveries")
+        .select("id, display_name, rarity, card_name, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
     ]);
+
 
   const owned = ownedRes.data ?? [];
   const unique = owned.length;
