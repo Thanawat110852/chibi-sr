@@ -181,8 +181,10 @@ export async function drawCard(userId: string, pool?: Rarity[]): Promise<OpenRes
     })
     .eq("id", userId);
 
+  const firstDiscovery = await recordDiscovery(userId, card);
   const uniqueTotal = await uniqueCount(userId);
   await maybeCrownFinisher(userId, uniqueTotal);
+  await syncBadges(userId);
   await log(userId, "open", {
     card_no: card.card_no,
     name: card.name,
@@ -200,13 +202,79 @@ export async function drawCard(userId: string, pool?: Rarity[]): Promise<OpenRes
       rarity: card.rarity as Rarity,
       points: card.points,
       image_url: card.image_url,
+      description: card.description ?? "",
     },
     isNew: !owned,
     pointsGained,
     fragmentsGained,
     uniqueTotal,
+    firstDiscovery,
   };
 }
+
+type CardRow = {
+  id: string;
+  card_no: number;
+  name: string;
+  rarity: string;
+  first_finder: string | null;
+  description?: string | null;
+};
+
+/** บันทึกผู้ค้นพบการ์ดคนแรก + ประกาศ Discovery สำหรับระดับหายาก */
+export async function recordDiscovery(userId: string, card: CardRow): Promise<boolean> {
+  if (card.first_finder) return false;
+  const { data: claimed } = await supabaseAdmin
+    .from("cards")
+    .update({ first_finder: userId, first_found_at: new Date().toISOString() })
+    .eq("id", card.id)
+    .is("first_finder", null)
+    .select("id");
+  if (!claimed || claimed.length === 0) return false;
+
+  const { data: prof } = await supabaseAdmin
+    .from("profiles")
+    .select("display_name")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (DISCOVERY_RARITIES.includes(card.rarity as Rarity)) {
+    await supabaseAdmin.from("discoveries").insert({
+      card_id: card.id,
+      user_id: userId,
+      display_name: prof?.display_name ?? "Collector",
+      rarity: card.rarity as Rarity,
+      card_name: card.name,
+    });
+    await log(userId, "discovery", { card_no: card.card_no, rarity: card.rarity });
+  }
+  return true;
+}
+
+/** คำนวณตราสัญลักษณ์ + ฉายา จากคลังการ์ดของผู้เล่น */
+export async function syncBadges(userId: string): Promise<{ badges: string[]; title: string }> {
+  const [{ data: mine }, { data: allCards }, { data: disc }] = await Promise.all([
+    supabaseAdmin.from("user_cards").select("card_id, cards(rarity)").eq("user_id", userId),
+    supabaseAdmin.from("cards").select("id, rarity"),
+    supabaseAdmin.from("discoveries").select("id").eq("user_id", userId).limit(1),
+  ]);
+  const owned = mine ?? [];
+  const rarities = owned.map((o) => (o.cards as { rarity: string } | null)?.rarity ?? "");
+  const totalR = (allCards ?? []).filter((c) => c.rarity === "R").length;
+  const badges: string[] = [];
+  if (owned.length > 0) badges.push("first_open");
+  if (totalR > 0 && rarities.filter((r) => r === "R").length >= totalR) badges.push("rare_hunter");
+  if (rarities.includes("MSR")) badges.push("mythic_owner");
+  if (rarities.includes("TSR")) badges.push("transcendent");
+  if (rarities.includes("OSR")) badges.push("origin_master");
+  if (owned.length >= TOTAL_CARDS) badges.push("master_collector");
+  if ((disc ?? []).length > 0) badges.push("first_discovery");
+
+  const title = titleFromBadges(badges);
+  await supabaseAdmin.from("profiles").update({ badges, title }).eq("id", userId);
+  return { badges, title };
+}
+
 
 export async function maybeCrownFinisher(userId: string, unique: number) {
   if (unique < TOTAL_CARDS) return;
