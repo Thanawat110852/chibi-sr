@@ -1,6 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Rarity } from "./game-data";
-import { DISCOVERY_RARITIES, MISSIONS, TOTAL_CARDS, tierName, titleFromBadges } from "./game-data";
+import { DISCOVERY_RARITIES, JIGSAW_PER_POINT, MISSIONS, TOTAL_CARDS, tierName, titleFromBadges } from "./game-data";
 
 export type Reward = {
   opens?: number;
