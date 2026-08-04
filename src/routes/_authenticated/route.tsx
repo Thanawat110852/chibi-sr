@@ -72,8 +72,9 @@ function Shell() {
             <h1 className="text-lg font-bold text-destructive">บัญชีถูกระงับการใช้งาน</h1>
             <p className="mt-2 text-sm text-muted-foreground">เหตุผล: {data.ban.reason}</p>
             <p className="text-sm text-muted-foreground">
-              ถึง: {new Date(data.ban.end_at).toLocaleString("th-TH")}
+              ถึง: {data.ban.end_at ? new Date(data.ban.end_at).toLocaleString("th-TH") : "ถาวร"}
             </p>
+
           </div>
         ) : (
           <Outlet />

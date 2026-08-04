@@ -45,45 +45,34 @@ export const openCard = createServerFn({ method: "POST" })
 
 export const buyItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string }) => data)
+  .inputValidator((data: { code: string; friendId?: number | null }) => data)
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const userId = context.userId;
-    await g.assertNotBanned(userId);
-
-    const { data: item } = await supabaseAdmin
-      .from("shop_items")
-      .select("*")
-      .eq("code", data.code)
-      .eq("enabled", true)
-      .maybeSingle();
-    if (!item) throw new Error("สินค้านี้ไม่พร้อมจำหน่าย");
-
-    const { data: p } = await supabaseAdmin
-      .from("profiles")
-      .select("sr_points")
-      .eq("id", userId)
-      .single();
-    if (!p || p.sr_points < item.price) throw new Error("SR Point ไม่เพียงพอ");
-
-    const patch: { sr_points: number; bonus_opens?: number; msr_tickets?: number; transfer_tickets?: number } =
-      { sr_points: p.sr_points - item.price };
-    const { data: full } = await supabaseAdmin
-      .from("profiles")
-      .select("bonus_opens, msr_tickets, transfer_tickets")
-      .eq("id", userId)
-      .single();
-    if (!full) throw new Error("ไม่พบโปรไฟล์");
-
-    if (item.code === "normal_pack") patch.bonus_opens = full.bonus_opens + 1;
-    if (item.code === "msr_pack") patch.msr_tickets = full.msr_tickets + 1;
-    if (item.code === "transfer_card") patch.transfer_tickets = full.transfer_tickets + 1;
-
-    await supabaseAdmin.from("profiles").update(patch).eq("id", userId);
-    await g.log(userId, "shop", { item: item.code, price: item.price });
-    return { ok: true, name: item.name };
+    await g.assertNotBanned(context.userId);
+    return await g.purchase(context.userId, data.code, data.friendId ?? null);
   });
+
+export const getPurchases = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("purchases")
+      .select("*")
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    return data ?? [];
+  });
+
+export const claimDailyJigsaw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.claimDailyJigsaw(context.userId);
+  });
+
 
 export const exchangeFragment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -274,7 +263,9 @@ export const getMail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const g = await import("./game.server");
     const userId = context.userId;
+    const nowIso = new Date().toISOString();
     const { data: mails } = await supabaseAdmin
       .from("mail_messages")
       .select("*")
@@ -284,10 +275,22 @@ export const getMail = createServerFn({ method: "GET" })
       .from("mail_claims")
       .select("*")
       .eq("user_id", userId);
-    return (mails ?? []).map((m) => {
-      const c = (claims ?? []).find((x) => x.mail_id === m.id);
-      return { ...m, read: Boolean(c?.read_at), claimed: Boolean(c?.claimed_at) };
-    });
+    return (mails ?? [])
+      .map((m) => {
+        const c = (claims ?? []).find((x) => x.mail_id === m.id);
+        const expired = Boolean(m.expires_at && m.expires_at < nowIso);
+        const reward = (m.reward ?? {}) as Reward;
+        return {
+          ...m,
+          read: Boolean(c?.read_at),
+          claimed: Boolean(c?.claimed_at),
+          deleted: Boolean(c?.deleted_at),
+          expired,
+          rewardText: g.rewardText(reward),
+          hasReward: Object.keys(reward).length > 0,
+        };
+      })
+      .filter((m) => !m.deleted);
   });
 
 export const readMail = createServerFn({ method: "POST" })
@@ -307,40 +310,37 @@ export const claimMail = createServerFn({ method: "POST" })
   .inputValidator((data: { mailId: string }) => data)
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
+    const m = await import("./mail.server");
+    await g.assertNotBanned(context.userId);
+    const reward = await m.claimMailReward(context.userId, data.mailId);
+    return { ok: true, reward };
+  });
+
+export const claimAllMail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    const m = await import("./mail.server");
+    await g.assertNotBanned(context.userId);
+    const count = await m.claimAllMailRewards(context.userId);
+    if (count === 0) throw new Error("ไม่มีรางวัลที่รับได้");
+    return { ok: true, count };
+  });
+
+
+export const deleteMail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { mailId: string }) => data)
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const userId = context.userId;
-    await g.assertNotBanned(userId);
-
-    const { data: mail } = await supabaseAdmin
-      .from("mail_messages")
-      .select("*")
-      .eq("id", data.mailId)
-      .maybeSingle();
-    if (!mail) throw new Error("ไม่พบข้อความ");
-    if (mail.target_user && mail.target_user !== userId) throw new Error("ข้อความนี้ไม่ใช่ของคุณ");
-    const { data: claim } = await supabaseAdmin
-      .from("mail_claims")
-      .select("*")
-      .eq("mail_id", mail.id)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (claim?.claimed_at) throw new Error("รับรางวัลแล้ว");
-
-    const reward = (mail.reward ?? {}) as Reward;
-    await g.applyReward(userId, reward);
+    const now = new Date().toISOString();
     await supabaseAdmin.from("mail_claims").upsert(
-      {
-        mail_id: mail.id,
-        user_id: userId,
-        read_at: new Date().toISOString(),
-        claimed_at: new Date().toISOString(),
-      },
+      { mail_id: data.mailId, user_id: context.userId, read_at: now, deleted_at: now },
       { onConflict: "mail_id,user_id" },
     );
-    const text = g.rewardText(reward);
-    await g.log(userId, "mail_claim", { mail: mail.title, reward: text });
-    return { ok: true, reward: text };
+    return { ok: true };
   });
+
 
 export const getRanking = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

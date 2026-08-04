@@ -6,10 +6,15 @@ export type Reward = {
   opens?: number;
   points?: number;
   fragments?: number;
+  jigsaw?: number;
   msr_packs?: number;
   transfers?: number;
+  lucky?: number;
+  tsr?: number;
+  card_no?: number;
   badge?: boolean;
 };
+
 
 export function bkk(): { date: string; hour: number } {
   const now = new Date(Date.now() + 7 * 3600 * 1000);
@@ -27,15 +32,19 @@ export async function assertNotBanned(userId: string) {
   const nowIso = new Date().toISOString();
   const { data } = await supabaseAdmin
     .from("bans")
-    .select("reason, end_at")
+    .select("reason, end_at, permanent")
     .eq("user_id", userId)
-    .eq("active", true)
-    .gt("end_at", nowIso)
-    .limit(1);
-  if (data && data.length > 0) {
-    throw new Error(`คุณถูกระงับการใช้งานถึง ${data[0]!.end_at} (เหตุผล: ${data[0]!.reason})`);
+    .eq("active", true);
+  const hit = (data ?? []).find((b) => b.permanent || (b.end_at && b.end_at > nowIso));
+  if (hit) {
+    throw new Error(
+      hit.permanent
+        ? `บัญชีถูกระงับถาวร (เหตุผล: ${hit.reason})`
+        : `คุณถูกระงับการใช้งานถึง ${hit.end_at} (เหตุผล: ${hit.reason})`,
+    );
   }
 }
+
 
 export async function getProfile(userId: string, email?: string, name?: string) {
   const { data } = await supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle();
@@ -360,12 +369,43 @@ export async function applyReward(userId: string, reward: Reward) {
     .update({
       sr_points: p.sr_points + (reward.points ?? 0),
       fragments: p.fragments + (reward.fragments ?? 0),
+      jigsaw: p.jigsaw + (reward.jigsaw ?? 0),
       bonus_opens: p.bonus_opens + (reward.opens ?? 0),
       msr_tickets: p.msr_tickets + (reward.msr_packs ?? 0),
       transfer_tickets: p.transfer_tickets + (reward.transfers ?? 0),
+      lucky_tickets: p.lucky_tickets + (reward.lucky ?? 0),
+      tsr_tickets: p.tsr_tickets + (reward.tsr ?? 0),
       master_badge: p.master_badge || reward.badge === true,
     })
     .eq("id", userId);
+
+  if (reward.card_no) {
+    const { data: card } = await supabaseAdmin
+      .from("cards")
+      .select("*")
+      .eq("card_no", reward.card_no)
+      .maybeSingle();
+    if (card) {
+      const { data: owned } = await supabaseAdmin
+        .from("user_cards")
+        .select("copies")
+        .eq("user_id", userId)
+        .eq("card_id", card.id)
+        .maybeSingle();
+      if (owned) {
+        await supabaseAdmin
+          .from("user_cards")
+          .update({ copies: owned.copies + 1 })
+          .eq("user_id", userId)
+          .eq("card_id", card.id);
+      } else {
+        await supabaseAdmin.from("user_cards").insert({ user_id: userId, card_id: card.id });
+        await recordDiscovery(userId, card);
+        await syncBadges(userId);
+        await maybeCrownFinisher(userId, await uniqueCount(userId));
+      }
+    }
+  }
 }
 
 export function rewardText(r: Reward): string {
@@ -373,11 +413,221 @@ export function rewardText(r: Reward): string {
   if (r.opens) parts.push(`เปิดฟรี ${r.opens} ครั้ง`);
   if (r.points) parts.push(`${r.points} SR Point`);
   if (r.fragments) parts.push(`${r.fragments} Fragment`);
-  if (r.msr_packs) parts.push(`MSR Pack ${r.msr_packs} ครั้ง`);
-  if (r.transfers) parts.push(`Transfer Card ${r.transfers} ใบ`);
+  if (r.jigsaw) parts.push(`${r.jigsaw} Jigsaw`);
+  if (r.msr_packs) parts.push(`MSR Pack ${r.msr_packs} ซอง`);
+  if (r.transfers) parts.push(`Ticket โอนคะแนน ${r.transfers} ใบ`);
+  if (r.lucky) parts.push(`Lucky Ticket ${r.lucky} ใบ`);
+  if (r.tsr) parts.push(`TSR Pack Ticket ${r.tsr} ใบ`);
+  if (r.card_no) parts.push(`การ์ดหมายเลข ${r.card_no}`);
   if (r.badge) parts.push("Master Collector Badge");
   return parts.length ? parts.join(" + ") : "ไม่มีรางวัล";
 }
+
+/** ===== Jigsaw รายวัน ===== */
+export async function claimDailyJigsaw(userId: string) {
+  const { date } = bkk();
+  const p = await getProfileRaw(userId);
+  if (p.last_jigsaw_date === date) throw new Error("วันนี้รับ Jigsaw ไปแล้ว กลับมาใหม่พรุ่งนี้");
+
+  const { data: rates } = await supabaseAdmin
+    .from("jigsaw_rates")
+    .select("*")
+    .eq("enabled", true)
+    .order("amount");
+  const rows = rates ?? [];
+  if (rows.length === 0) throw new Error("ระบบรับ Jigsaw ปิดใช้งานชั่วคราว");
+  const total = rows.reduce((s, r) => s + Number(r.weight), 0);
+  let x = Math.random() * total;
+  let amount = Number(rows[rows.length - 1]!.amount);
+  for (const r of rows) {
+    x -= Number(r.weight);
+    if (x <= 0) {
+      amount = Number(r.amount);
+      break;
+    }
+  }
+
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({ jigsaw: p.jigsaw + amount, last_jigsaw_date: date })
+    .eq("id", userId)
+    .neq("last_jigsaw_date", date);
+  if (error) throw error;
+  await log(userId, "jigsaw_daily", { amount });
+  return { amount };
+}
+
+/** ===== ร้านค้า ===== */
+function rint(min: number, max: number) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+/** รางวัลที่ได้จากสินค้าแต่ละชิ้น (สุ่มสำหรับกล่องสุ่ม) */
+export function shopReward(code: string): Reward {
+  switch (code) {
+    case "normal_pack":
+      return { opens: 1 };
+    case "msr_pack":
+      return { msr_packs: 1 };
+    case "opens_5":
+      return { opens: 5 };
+    case "opens_10":
+      return { opens: 10 };
+    case "transfer_card":
+      return { transfers: 1 };
+    case "fragment_box_s":
+      return { fragments: rint(100, 300) };
+    case "fragment_box_l":
+      return { fragments: rint(500, 1000) };
+    case "jigsaw_box":
+      return { jigsaw: rint(100, 500) };
+    case "lucky_ticket": {
+      const roll = Math.random();
+      if (roll < 0.4) return { opens: rint(1, 3) };
+      if (roll < 0.7) return { fragments: rint(50, 400) };
+      if (roll < 0.9) return { jigsaw: rint(50, 300) };
+      return { points: rint(50, 250) };
+    }
+    case "mystery_box": {
+      if (Math.random() < 0.01) return { tsr: 1 };
+      const roll = Math.random();
+      if (roll < 0.2) return { opens: 5 };
+      if (roll < 0.38) return { msr_packs: 1 };
+      if (roll < 0.56) return { fragments: 1000 };
+      if (roll < 0.74) return { jigsaw: 1000 };
+      if (roll < 0.88) return { points: 500 };
+      if (roll < 0.97) return { lucky: 3 };
+      return { transfers: 1 };
+    }
+    default:
+      return { opens: 1 };
+  }
+}
+
+function periodStart(period: string): string | null {
+  const now = new Date();
+  if (period === "day") return new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
+  if (period === "week") return new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+  if (period === "month") return new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+  return null;
+}
+
+export async function sendMail(opts: {
+  title: string;
+  body: string;
+  reward: Reward;
+  targetUser?: string | null;
+  sender?: string;
+  kind?: string;
+  expiresAt?: string | null;
+}) {
+  await supabaseAdmin.from("mail_messages").insert({
+    title: opts.title,
+    body: opts.body,
+    reward: opts.reward as unknown as null,
+    target_user: opts.targetUser ?? null,
+    sender: opts.sender ?? "ผู้พัฒนา",
+    kind: opts.kind ?? "gift",
+    expires_at: opts.expiresAt ?? null,
+  });
+}
+
+export async function purchase(userId: string, code: string, friendId?: number | null) {
+  const { GIFT_MARKUP } = await import("./game-data");
+  const { data: item } = await supabaseAdmin
+    .from("shop_items")
+    .select("*")
+    .eq("code", code)
+    .maybeSingle();
+  if (!item || !item.enabled) throw new Error("สินค้านี้ไม่พร้อมจำหน่าย");
+
+  const nowIso = new Date().toISOString();
+  if (item.start_at && item.start_at > nowIso) throw new Error("สินค้ายังไม่เปิดจำหน่าย");
+  if (item.end_at && item.end_at < nowIso) throw new Error("สินค้าปิดจำหน่ายแล้ว");
+
+  const gifting = Boolean(friendId);
+  if (gifting && !item.giftable) throw new Error("สินค้านี้ส่งเป็นของขวัญไม่ได้");
+  const price = gifting ? Math.ceil(item.price * GIFT_MARKUP) : item.price;
+
+  if (item.limit_per_period && item.limit_period !== "none") {
+    const since = periodStart(item.limit_period);
+    let q = supabaseAdmin
+      .from("purchases")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("item_code", code);
+    if (since) q = q.gte("created_at", since);
+    const { count } = await q;
+    if ((count ?? 0) >= item.limit_per_period) throw new Error("ซื้อครบจำนวนที่จำกัดแล้ว");
+  }
+
+  let target: { id: string; display_name: string } | null = null;
+  if (gifting) {
+    const { data: t } = await supabaseAdmin
+      .from("profiles")
+      .select("id, display_name")
+      .eq("friend_id", friendId!)
+      .maybeSingle();
+    if (!t) throw new Error("ไม่พบผู้เล่นที่มี Friend ID นี้");
+    if (t.id === userId) throw new Error("ไม่สามารถส่งของขวัญให้ตัวเองได้");
+    target = t;
+  }
+
+  const p = await getProfileRaw(userId);
+  if (p.sr_points < price) throw new Error("SR Point ไม่เพียงพอ");
+  await supabaseAdmin
+    .from("profiles")
+    .update({ sr_points: p.sr_points - price })
+    .eq("id", userId);
+
+  const reward = shopReward(code);
+  const text = rewardText(reward);
+
+  if (target) {
+    await sendMail({
+      title: `🎁 ของขวัญจาก ${p.display_name}`,
+      body: `${p.display_name} (ID ${p.friend_id}) ส่ง ${item.name} มาให้คุณ`,
+      reward,
+      targetUser: target.id,
+      sender: p.display_name,
+      kind: "gift",
+    });
+  } else {
+    await applyReward(userId, reward);
+  }
+
+  await supabaseAdmin.from("purchases").insert({
+    user_id: userId,
+    item_code: code,
+    item_name: item.name,
+    price,
+    target_user: target?.id ?? null,
+    detail: { reward, gift: Boolean(target) } as never,
+  });
+  await log(userId, "shop", { item: code, price, reward: text, gift: target?.display_name ?? null });
+  return {
+    ok: true,
+    name: item.name,
+    price,
+    reward: text,
+    gifted: target?.display_name ?? null,
+  };
+}
+
+export async function devLog(actor: string, action: string, detail: object) {
+  const { data: p } = await supabaseAdmin
+    .from("profiles")
+    .select("display_name")
+    .eq("id", actor)
+    .maybeSingle();
+  await supabaseAdmin.from("dev_logs").insert({
+    actor,
+    actor_name: p?.display_name ?? "",
+    action,
+    detail: detail as never,
+  });
+}
+
 
 export async function loadState(userId: string, email?: string, name?: string) {
   const profile = await getProfile(userId, email, name);
@@ -390,11 +640,9 @@ export async function loadState(userId: string, email?: string, name?: string) {
       supabaseAdmin.from("mission_claims").select("mission_key").eq("user_id", userId),
       supabaseAdmin
         .from("bans")
-        .select("reason, end_at")
+        .select("reason, end_at, permanent")
         .eq("user_id", userId)
-        .eq("active", true)
-        .gt("end_at", new Date().toISOString())
-        .maybeSingle(),
+        .eq("active", true),
       supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "developer"),
       supabaseAdmin.from("game_state").select("*").eq("id", true).maybeSingle(),
       supabaseAdmin
@@ -408,17 +656,28 @@ export async function loadState(userId: string, email?: string, name?: string) {
   const owned = ownedRes.data ?? [];
   const unique = owned.length;
   const claimed = (claimsRes.data ?? []).map((c) => c.mission_key);
+  const nowIso = new Date().toISOString();
+  const ban =
+    (banRes.data ?? []).find((b) => b.permanent || (b.end_at && b.end_at > nowIso)) ?? null;
 
   const { data: mails } = await supabaseAdmin
     .from("mail_messages")
-    .select("id")
+    .select("id, expires_at")
     .or(`target_user.is.null,target_user.eq.${userId}`);
   const { data: mailClaims } = await supabaseAdmin
     .from("mail_claims")
-    .select("mail_id, read_at")
+    .select("mail_id, read_at, deleted_at")
     .eq("user_id", userId);
   const readIds = new Set((mailClaims ?? []).filter((m) => m.read_at).map((m) => m.mail_id));
-  const unreadMail = (mails ?? []).filter((m) => !readIds.has(m.id)).length;
+  const deletedIds = new Set(
+    (mailClaims ?? []).filter((m) => m.deleted_at).map((m) => m.mail_id),
+  );
+  const unreadMail = (mails ?? []).filter(
+    (m) =>
+      !readIds.has(m.id) &&
+      !deletedIds.has(m.id) &&
+      (!m.expires_at || m.expires_at > nowIso),
+  ).length;
 
   return {
     profile: {
@@ -430,15 +689,21 @@ export async function loadState(userId: string, email?: string, name?: string) {
     cards: cardsRes.data ?? [],
     owned,
     rates: ratesRes.data ?? [],
-    shop: shopRes.data ?? [],
+    shop: (shopRes.data ?? []).filter(
+      (s) =>
+        s.enabled &&
+        (!s.start_at || s.start_at <= nowIso) &&
+        (!s.end_at || s.end_at >= nowIso),
+    ),
     missions: MISSIONS.map((m) => ({
       ...m,
       done: unique >= m.need,
       claimed: claimed.includes(m.key),
     })),
-    ban: banRes.data ?? null,
+    ban,
     isDeveloper: (roleRes.data ?? []).length > 0,
     unreadMail,
+    jigsawReady: profile.last_jigsaw_date !== bkk().date,
     firstFinisherTaken: Boolean(stateRes.data?.first_finisher),
     discoveries: (discRes.data ?? []).map((d) => ({
       id: d.id,
@@ -450,6 +715,7 @@ export async function loadState(userId: string, email?: string, name?: string) {
 
   };
 }
+
 
 export async function requireDeveloper(userId: string) {
   const { data } = await supabaseAdmin

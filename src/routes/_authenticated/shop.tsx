@@ -1,24 +1,53 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useGame, useAction } from "@/hooks/useGame";
-import { buyItem } from "@/lib/game.functions";
+import { buyItem, claimDailyJigsaw, getPurchases } from "@/lib/game.functions";
+import { giftPrice } from "@/lib/game-data";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/shop")({
   head: () => ({
     meta: [
       { title: "ร้านค้า SR Point — SR Card Collection" },
-      { name: "description", content: "ใช้ SR Point แลกสิทธิ์เปิดการ์ด MSR Pack และ Transfer Card" },
+      { name: "description", content: "ใช้ SR Point แลกซองการ์ด กล่องสุ่ม Fragment/Jigsaw และ Ticket โอนคะแนน" },
       { property: "og:title", content: "ร้านค้า SR Point" },
-      { property: "og:description", content: "แลกสิทธิ์เปิดการ์ดและไอเทมด้วย SR Point" },
+      { property: "og:description", content: "แลกสิทธิ์เปิดการ์ด กล่องสุ่ม และของขวัญให้เพื่อนด้วย Friend ID" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Shop,
 });
 
+const ICONS: Record<string, string> = {
+  normal_pack: "🎴",
+  msr_pack: "🎁",
+  opens_5: "🎟️",
+  opens_10: "🎟️",
+  fragment_box_s: "🧩",
+  fragment_box_l: "🧩",
+  jigsaw_box: "🪅",
+  lucky_ticket: "🍀",
+  mystery_box: "❓",
+  transfer_card: "💸",
+};
+
 function Shop() {
   const { data } = useGame();
-  const buy = useAction(useServerFn(buyItem), { success: (r) => `ซื้อ ${r.name} สำเร็จ!` });
+  const purchasesFn = useServerFn(getPurchases);
+  const { data: history } = useQuery({ queryKey: ["purchases"], queryFn: () => purchasesFn() });
+  const buy = useAction(useServerFn(buyItem), {
+    success: (r) => (r.gifted ? `ส่ง ${r.name} ให้ ${r.gifted} แล้ว!` : `${r.name}: ${r.reward}`),
+  });
+  const jigsaw = useAction(useServerFn(claimDailyJigsaw), {
+    success: (r) => `รับ ${r.amount} Jigsaw!`,
+  });
+  const [giftMode, setGiftMode] = useState(false);
+  const [friendId, setFriendId] = useState("");
+
   if (!data) return <p className="py-20 text-center text-muted-foreground">กำลังโหลด…</p>;
 
   return (
@@ -27,22 +56,88 @@ function Shop() {
         <h1 className="text-xl font-extrabold">ร้านค้า SR Point</h1>
         <p className="text-sm font-bold text-gold">⭐ {data.profile.sr_points}</p>
       </div>
-      {data.shop.map((item) => (
-        <div key={item.code} className="panel flex items-center gap-4 p-4">
-          <div className="text-3xl">{item.code === "msr_pack" ? "🎁" : item.code === "transfer_card" ? "💸" : "🎴"}</div>
-          <div className="flex-1">
-            <h2 className="font-bold">{item.name}</h2>
-            <p className="text-[11px] text-muted-foreground">{item.description}</p>
-          </div>
-          <Button
-            disabled={buy.isPending || data.profile.sr_points < item.price}
-            onClick={() => buy.mutate({ code: item.code })}
-            className="font-bold"
-          >
-            ⭐ {item.price}
+
+      <section className="panel flex items-center gap-3 p-4">
+        <div className="text-3xl">🧩</div>
+        <div className="flex-1">
+          <h2 className="font-bold">รับ Jigsaw ฟรีรายวัน</h2>
+          <p className="text-[11px] text-muted-foreground">
+            สุ่ม 10–300 ชิ้น · วันละ 1 ครั้ง · รีเซ็ต 00:00 (2 Jigsaw = 1 SR Point)
+          </p>
+        </div>
+        <Button
+          disabled={!data.jigsawReady || jigsaw.isPending}
+          onClick={() => jigsaw.mutate(undefined as never)}
+          className="font-bold"
+        >
+          {data.jigsawReady ? "รับเลย" : "รับแล้ววันนี้"}
+        </Button>
+      </section>
+
+      <section className="panel space-y-2 p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold">🎀 ซื้อเป็นของขวัญให้เพื่อน (+15%)</h2>
+          <Button size="sm" variant="secondary" onClick={() => setGiftMode(!giftMode)}>
+            {giftMode ? "ปิด" : "เปิด"}
           </Button>
         </div>
-      ))}
+        {giftMode && (
+          <Input
+            placeholder="Friend ID 4 หลักของเพื่อน"
+            value={friendId}
+            maxLength={4}
+            onChange={(e) => setFriendId(e.target.value.replace(/\D/g, ""))}
+          />
+        )}
+      </section>
+
+      {data.shop.map((item) => {
+        const price = giftMode ? giftPrice(item.price) : item.price;
+        const blocked = giftMode && (!item.giftable || friendId.length !== 4);
+        return (
+          <div key={item.code} className="panel flex items-center gap-4 p-4">
+            <div className="text-3xl">{ICONS[item.code] ?? "🎴"}</div>
+            <div className="flex-1">
+              <h2 className="font-bold">{item.name}</h2>
+              <p className="text-[11px] text-muted-foreground">{item.description}</p>
+              {giftMode && !item.giftable && (
+                <p className="text-[10px] text-destructive">ส่งเป็นของขวัญไม่ได้</p>
+              )}
+              {item.limit_per_period && item.limit_period !== "none" && (
+                <p className="text-[10px] text-muted-foreground">
+                  จำกัด {item.limit_per_period} ครั้ง
+                  {item.limit_period === "day" ? "/วัน" : item.limit_period === "week" ? "/สัปดาห์" : "/เดือน"}
+                </p>
+              )}
+            </div>
+            <Button
+              disabled={buy.isPending || blocked || data.profile.sr_points < price}
+              onClick={() =>
+                buy.mutate({
+                  code: item.code,
+                  friendId: giftMode ? Number(friendId) : null,
+                })
+              }
+              className="font-bold"
+            >
+              ⭐ {price}
+            </Button>
+          </div>
+        );
+      })}
+
+      <section className="panel p-4">
+        <h2 className="text-sm font-bold">ประวัติการซื้อ</h2>
+        <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+          {(history ?? []).length === 0 && <p>ยังไม่มีประวัติ</p>}
+          {(history ?? []).map((h) => (
+            <p key={h.id}>
+              {new Date(h.created_at).toLocaleString("th-TH")} · {h.item_name} · ⭐ {h.price}
+              {h.target_user ? " (ของขวัญ)" : ""}
+            </p>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
