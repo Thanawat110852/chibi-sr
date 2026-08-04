@@ -640,11 +640,9 @@ export async function loadState(userId: string, email?: string, name?: string) {
       supabaseAdmin.from("mission_claims").select("mission_key").eq("user_id", userId),
       supabaseAdmin
         .from("bans")
-        .select("reason, end_at")
+        .select("reason, end_at, permanent")
         .eq("user_id", userId)
-        .eq("active", true)
-        .gt("end_at", new Date().toISOString())
-        .maybeSingle(),
+        .eq("active", true),
       supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "developer"),
       supabaseAdmin.from("game_state").select("*").eq("id", true).maybeSingle(),
       supabaseAdmin
@@ -658,17 +656,28 @@ export async function loadState(userId: string, email?: string, name?: string) {
   const owned = ownedRes.data ?? [];
   const unique = owned.length;
   const claimed = (claimsRes.data ?? []).map((c) => c.mission_key);
+  const nowIso = new Date().toISOString();
+  const ban =
+    (banRes.data ?? []).find((b) => b.permanent || (b.end_at && b.end_at > nowIso)) ?? null;
 
   const { data: mails } = await supabaseAdmin
     .from("mail_messages")
-    .select("id")
+    .select("id, expires_at")
     .or(`target_user.is.null,target_user.eq.${userId}`);
   const { data: mailClaims } = await supabaseAdmin
     .from("mail_claims")
-    .select("mail_id, read_at")
+    .select("mail_id, read_at, deleted_at")
     .eq("user_id", userId);
   const readIds = new Set((mailClaims ?? []).filter((m) => m.read_at).map((m) => m.mail_id));
-  const unreadMail = (mails ?? []).filter((m) => !readIds.has(m.id)).length;
+  const deletedIds = new Set(
+    (mailClaims ?? []).filter((m) => m.deleted_at).map((m) => m.mail_id),
+  );
+  const unreadMail = (mails ?? []).filter(
+    (m) =>
+      !readIds.has(m.id) &&
+      !deletedIds.has(m.id) &&
+      (!m.expires_at || m.expires_at > nowIso),
+  ).length;
 
   return {
     profile: {
@@ -680,15 +689,21 @@ export async function loadState(userId: string, email?: string, name?: string) {
     cards: cardsRes.data ?? [],
     owned,
     rates: ratesRes.data ?? [],
-    shop: shopRes.data ?? [],
+    shop: (shopRes.data ?? []).filter(
+      (s) =>
+        s.enabled &&
+        (!s.start_at || s.start_at <= nowIso) &&
+        (!s.end_at || s.end_at >= nowIso),
+    ),
     missions: MISSIONS.map((m) => ({
       ...m,
       done: unique >= m.need,
       claimed: claimed.includes(m.key),
     })),
-    ban: banRes.data ?? null,
+    ban,
     isDeveloper: (roleRes.data ?? []).length > 0,
     unreadMail,
+    jigsawReady: profile.last_jigsaw_date !== bkk().date,
     firstFinisherTaken: Boolean(stateRes.data?.first_finisher),
     discoveries: (discRes.data ?? []).map((d) => ({
       id: d.id,
@@ -700,6 +715,7 @@ export async function loadState(userId: string, email?: string, name?: string) {
 
   };
 }
+
 
 export async function requireDeveloper(userId: string) {
   const { data } = await supabaseAdmin
