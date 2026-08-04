@@ -45,45 +45,34 @@ export const openCard = createServerFn({ method: "POST" })
 
 export const buyItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { code: string }) => data)
+  .inputValidator((data: { code: string; friendId?: number | null }) => data)
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const userId = context.userId;
-    await g.assertNotBanned(userId);
-
-    const { data: item } = await supabaseAdmin
-      .from("shop_items")
-      .select("*")
-      .eq("code", data.code)
-      .eq("enabled", true)
-      .maybeSingle();
-    if (!item) throw new Error("สินค้านี้ไม่พร้อมจำหน่าย");
-
-    const { data: p } = await supabaseAdmin
-      .from("profiles")
-      .select("sr_points")
-      .eq("id", userId)
-      .single();
-    if (!p || p.sr_points < item.price) throw new Error("SR Point ไม่เพียงพอ");
-
-    const patch: { sr_points: number; bonus_opens?: number; msr_tickets?: number; transfer_tickets?: number } =
-      { sr_points: p.sr_points - item.price };
-    const { data: full } = await supabaseAdmin
-      .from("profiles")
-      .select("bonus_opens, msr_tickets, transfer_tickets")
-      .eq("id", userId)
-      .single();
-    if (!full) throw new Error("ไม่พบโปรไฟล์");
-
-    if (item.code === "normal_pack") patch.bonus_opens = full.bonus_opens + 1;
-    if (item.code === "msr_pack") patch.msr_tickets = full.msr_tickets + 1;
-    if (item.code === "transfer_card") patch.transfer_tickets = full.transfer_tickets + 1;
-
-    await supabaseAdmin.from("profiles").update(patch).eq("id", userId);
-    await g.log(userId, "shop", { item: item.code, price: item.price });
-    return { ok: true, name: item.name };
+    await g.assertNotBanned(context.userId);
+    return await g.purchase(context.userId, data.code, data.friendId ?? null);
   });
+
+export const getPurchases = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("purchases")
+      .select("*")
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    return data ?? [];
+  });
+
+export const claimDailyJigsaw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.claimDailyJigsaw(context.userId);
+  });
+
 
 export const exchangeFragment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
