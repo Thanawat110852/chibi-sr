@@ -42,8 +42,9 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
-          end_at: string
+          end_at: string | null
           id: string
+          permanent: boolean
           reason: string
           start_at: string
           user_id: string
@@ -51,8 +52,9 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
-          end_at: string
+          end_at?: string | null
           id?: string
+          permanent?: boolean
           reason?: string
           start_at?: string
           user_id: string
@@ -60,8 +62,9 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
-          end_at?: string
+          end_at?: string | null
           id?: string
+          permanent?: boolean
           reason?: string
           start_at?: string
           user_id?: string
@@ -138,6 +141,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      dev_logs: {
+        Row: {
+          action: string
+          actor: string
+          actor_name: string
+          created_at: string
+          detail: Json
+          id: string
+        }
+        Insert: {
+          action: string
+          actor: string
+          actor_name?: string
+          created_at?: string
+          detail?: Json
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          actor_name?: string
+          created_at?: string
+          detail?: Json
+          id?: string
+        }
+        Relationships: []
       }
       discoveries: {
         Row: {
@@ -219,21 +249,42 @@ export type Database = {
         }
         Relationships: []
       }
+      jigsaw_rates: {
+        Row: {
+          amount: number
+          enabled: boolean
+          weight: number
+        }
+        Insert: {
+          amount: number
+          enabled?: boolean
+          weight: number
+        }
+        Update: {
+          amount?: number
+          enabled?: boolean
+          weight?: number
+        }
+        Relationships: []
+      }
       mail_claims: {
         Row: {
           claimed_at: string | null
+          deleted_at: string | null
           mail_id: string
           read_at: string | null
           user_id: string
         }
         Insert: {
           claimed_at?: string | null
+          deleted_at?: string | null
           mail_id: string
           read_at?: string | null
           user_id: string
         }
         Update: {
           claimed_at?: string | null
+          deleted_at?: string | null
           mail_id?: string
           read_at?: string | null
           user_id?: string
@@ -252,24 +303,33 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          expires_at: string | null
           id: string
+          kind: string
           reward: Json
+          sender: string
           target_user: string | null
           title: string
         }
         Insert: {
           body: string
           created_at?: string
+          expires_at?: string | null
           id?: string
+          kind?: string
           reward?: Json
+          sender?: string
           target_user?: string | null
           title: string
         }
         Update: {
           body?: string
           created_at?: string
+          expires_at?: string | null
           id?: string
+          kind?: string
           reward?: Json
+          sender?: string
           target_user?: string | null
           title?: string
         }
@@ -311,12 +371,15 @@ export type Database = {
           friend_id: number | null
           id: string
           jigsaw: number
+          last_jigsaw_date: string | null
           last_reset_date: string
+          lucky_tickets: number
           master_badge: boolean
           msr_tickets: number
           sr_points: number
           title: string
           transfer_tickets: number
+          tsr_tickets: number
         }
         Insert: {
           avatar_url?: string | null
@@ -332,12 +395,15 @@ export type Database = {
           friend_id?: number | null
           id: string
           jigsaw?: number
+          last_jigsaw_date?: string | null
           last_reset_date?: string
+          lucky_tickets?: number
           master_badge?: boolean
           msr_tickets?: number
           sr_points?: number
           title?: string
           transfer_tickets?: number
+          tsr_tickets?: number
         }
         Update: {
           avatar_url?: string | null
@@ -353,12 +419,48 @@ export type Database = {
           friend_id?: number | null
           id?: string
           jigsaw?: number
+          last_jigsaw_date?: string | null
           last_reset_date?: string
+          lucky_tickets?: number
           master_badge?: boolean
           msr_tickets?: number
           sr_points?: number
           title?: string
           transfer_tickets?: number
+          tsr_tickets?: number
+        }
+        Relationships: []
+      }
+      purchases: {
+        Row: {
+          created_at: string
+          detail: Json
+          id: string
+          item_code: string
+          item_name: string
+          price: number
+          target_user: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          item_code: string
+          item_name: string
+          price: number
+          target_user?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          item_code?: string
+          item_name?: string
+          price?: number
+          target_user?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -398,30 +500,51 @@ export type Database = {
       shop_items: {
         Row: {
           code: string
+          default_price: number | null
           description: string | null
           enabled: boolean
+          end_at: string | null
+          giftable: boolean
           id: string
+          is_event: boolean
+          limit_per_period: number | null
+          limit_period: string
           name: string
           price: number
           sort_order: number
+          start_at: string | null
         }
         Insert: {
           code: string
+          default_price?: number | null
           description?: string | null
           enabled?: boolean
+          end_at?: string | null
+          giftable?: boolean
           id?: string
+          is_event?: boolean
+          limit_per_period?: number | null
+          limit_period?: string
           name: string
           price: number
           sort_order?: number
+          start_at?: string | null
         }
         Update: {
           code?: string
+          default_price?: number | null
           description?: string | null
           enabled?: boolean
+          end_at?: string | null
+          giftable?: boolean
           id?: string
+          is_event?: boolean
+          limit_per_period?: number | null
+          limit_period?: string
           name?: string
           price?: number
           sort_order?: number
+          start_at?: string | null
         }
         Relationships: []
       }
