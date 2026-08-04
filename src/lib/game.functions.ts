@@ -305,47 +305,14 @@ export const readMail = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-async function claimOne(userId: string, mailId: string) {
-  const g = await import("./game.server");
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: mail } = await supabaseAdmin
-    .from("mail_messages")
-    .select("*")
-    .eq("id", mailId)
-    .maybeSingle();
-  if (!mail) throw new Error("ไม่พบข้อความ");
-  if (mail.target_user && mail.target_user !== userId) throw new Error("ข้อความนี้ไม่ใช่ของคุณ");
-  if (mail.expires_at && new Date(mail.expires_at) < new Date())
-    throw new Error("จดหมายนี้หมดอายุแล้ว");
-  const { data: claim } = await supabaseAdmin
-    .from("mail_claims")
-    .select("*")
-    .eq("mail_id", mail.id)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (claim?.claimed_at) throw new Error("รับรางวัลแล้ว");
-
-  const reward = (mail.reward ?? {}) as Reward;
-  await g.applyReward(userId, reward);
-  const now = new Date().toISOString();
-  await supabaseAdmin
-    .from("mail_claims")
-    .upsert(
-      { mail_id: mail.id, user_id: userId, read_at: now, claimed_at: now },
-      { onConflict: "mail_id,user_id" },
-    );
-  const text = g.rewardText(reward);
-  await g.log(userId, "mail_claim", { mail: mail.title, reward: text });
-  return text;
-}
-
 export const claimMail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { mailId: string }) => data)
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
+    const m = await import("./mail.server");
     await g.assertNotBanned(context.userId);
-    const reward = await claimOne(context.userId, data.mailId);
+    const reward = await m.claimMailReward(context.userId, data.mailId);
     return { ok: true, reward };
   });
 
@@ -353,31 +320,13 @@ export const claimAllMail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const g = await import("./game.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const userId = context.userId;
-    await g.assertNotBanned(userId);
-    const nowIso = new Date().toISOString();
-    const { data: mails } = await supabaseAdmin
-      .from("mail_messages")
-      .select("id, reward, expires_at")
-      .or(`target_user.is.null,target_user.eq.${userId}`);
-    const { data: claims } = await supabaseAdmin
-      .from("mail_claims")
-      .select("mail_id, claimed_at, deleted_at")
-      .eq("user_id", userId);
-
-    let count = 0;
-    for (const m of mails ?? []) {
-      const c = (claims ?? []).find((x) => x.mail_id === m.id);
-      if (c?.claimed_at || c?.deleted_at) continue;
-      if (m.expires_at && m.expires_at < nowIso) continue;
-      if (Object.keys((m.reward ?? {}) as Reward).length === 0) continue;
-      await claimOne(userId, m.id);
-      count++;
-    }
+    const m = await import("./mail.server");
+    await g.assertNotBanned(context.userId);
+    const count = await m.claimAllMailRewards(context.userId);
     if (count === 0) throw new Error("ไม่มีรางวัลที่รับได้");
     return { ok: true, count };
   });
+
 
 export const deleteMail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
