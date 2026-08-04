@@ -6,10 +6,15 @@ export type Reward = {
   opens?: number;
   points?: number;
   fragments?: number;
+  jigsaw?: number;
   msr_packs?: number;
   transfers?: number;
+  lucky?: number;
+  tsr?: number;
+  card_no?: number;
   badge?: boolean;
 };
+
 
 export function bkk(): { date: string; hour: number } {
   const now = new Date(Date.now() + 7 * 3600 * 1000);
