@@ -19,22 +19,29 @@ export const devOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const g = await import("./game.server");
+    const d = await import("./dev.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await g.requireDeveloper(context.userId);
 
-    const [players, rates, shop, codes, mails, bans, logs, cards, transfers] = await Promise.all([
-      supabaseAdmin.from("profiles").select("*").order("created_at"),
-      supabaseAdmin.from("drop_rates").select("*").order("rarity"),
-      supabaseAdmin.from("shop_items").select("*").order("sort_order"),
-      supabaseAdmin.from("redeem_codes").select("*").order("created_at", { ascending: false }),
-      supabaseAdmin.from("mail_messages").select("*").order("created_at", { ascending: false }),
-      supabaseAdmin.from("bans").select("*").order("created_at", { ascending: false }),
-      supabaseAdmin.from("activity_log").select("*").order("created_at", { ascending: false }).limit(120),
-      supabaseAdmin.from("cards").select("*").order("card_no"),
-      supabaseAdmin.from("transfer_codes").select("*").order("created_at", { ascending: false }).limit(50),
-    ]);
+    const [players, rates, shop, codes, mails, bans, logs, cards, transfers, jigsawRates, devLogs, purchases] =
+      await Promise.all([
+        supabaseAdmin.from("profiles").select("*").order("created_at"),
+        supabaseAdmin.from("drop_rates").select("*").order("rarity"),
+        supabaseAdmin.from("shop_items").select("*").order("sort_order"),
+        supabaseAdmin.from("redeem_codes").select("*").order("created_at", { ascending: false }),
+        supabaseAdmin.from("mail_messages").select("*").order("created_at", { ascending: false }).limit(60),
+        supabaseAdmin.from("bans").select("*").order("created_at", { ascending: false }),
+        supabaseAdmin.from("activity_log").select("*").order("created_at", { ascending: false }).limit(120),
+        supabaseAdmin.from("cards").select("*").order("card_no"),
+        supabaseAdmin.from("transfer_codes").select("*").order("created_at", { ascending: false }).limit(50),
+        supabaseAdmin.from("jigsaw_rates").select("*").order("amount"),
+        supabaseAdmin.from("dev_logs").select("*").order("created_at", { ascending: false }).limit(80),
+        supabaseAdmin.from("purchases").select("*").order("created_at", { ascending: false }).limit(80),
+      ]);
     const { data: owned } = await supabaseAdmin.from("user_cards").select("user_id");
+    const stats = await d.dashboard();
     return {
+      stats,
       players: (players.data ?? []).map((p) => ({
         ...p,
         cards: (owned ?? []).filter((o) => o.user_id === p.id).length,
@@ -47,8 +54,196 @@ export const devOverview = createServerFn({ method: "GET" })
       logs: logs.data ?? [],
       cards: cards.data ?? [],
       transfers: transfers.data ?? [],
+      jigsawRates: jigsawRates.data ?? [],
+      devLogs: devLogs.data ?? [],
+      purchases: purchases.data ?? [],
     };
   });
+
+export const devSetJigsawRate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { amount: number; weight: number; enabled: boolean }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await g.requireDeveloper(context.userId);
+    await supabaseAdmin
+      .from("jigsaw_rates")
+      .upsert({ amount: data.amount, weight: data.weight, enabled: data.enabled }, { onConflict: "amount" });
+    await g.devLog(context.userId, "set_jigsaw_rate", { ...data });
+    return { ok: true };
+  });
+
+export const devFindPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { q: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.findPlayers(data.q);
+  });
+
+export const devAdjustPlayer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string; patch: Record<string, number> }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.adjustPlayer(context.userId, data.userId, data.patch);
+  });
+
+export const devSetProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string; display_name?: string; avatar_url?: string | null }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.setPlayerProfile(context.userId, data.userId, data);
+  });
+
+export const devGiveCard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string; cardNo: number; remove?: boolean }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return data.remove
+      ? await d.removeCard(context.userId, data.userId, data.cardNo)
+      : await d.giveCard(context.userId, data.userId, data.cardNo);
+  });
+
+export const devResetMissions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.resetMissions(context.userId, data.userId);
+  });
+
+export const devResetDailyJigsaw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.resetDailyJigsaw(context.userId, data.userId);
+  });
+
+export const devSendMailAdvanced = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      title: string;
+      body: string;
+      reward: Reward;
+      targets: string[];
+      expiresMinutes: number;
+      kind?: string;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.sendMailAdvanced(context.userId, data);
+  });
+
+export const devAnnounce = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { title: string; body: string; expiresMinutes: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.sendMailAdvanced(context.userId, {
+      title: data.title,
+      body: data.body,
+      reward: {},
+      targets: [],
+      expiresMinutes: data.expiresMinutes,
+      kind: "announcement",
+    });
+  });
+
+export const devUpsertShopItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      code: string;
+      name: string;
+      description?: string;
+      price: number;
+      enabled: boolean;
+      sort_order?: number;
+      limit_per_period?: number | null;
+      limit_period?: string;
+      start_at?: string | null;
+      end_at?: string | null;
+      is_event?: boolean;
+      giftable?: boolean;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.upsertShopItem(context.userId, data);
+  });
+
+export const devDeleteShopItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { code: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.deleteShopItem(context.userId, data.code);
+  });
+
+export const devReset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      scope: "player" | "cards" | "shop" | "events" | "ranking" | "mailbox" | "codes" | "factory";
+      userId?: string;
+      confirm?: string;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    if (data.scope === "factory" && data.confirm !== "CONFIRM RESET")
+      throw new Error('ต้องพิมพ์ "CONFIRM RESET" เพื่อยืนยัน');
+    return await d.resetScope(context.userId, data.scope, data.userId);
+  });
+
+export const devBackup = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.backup();
+  });
+
+export const devRestore = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { payload: { tables: Record<string, unknown[]> } }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    await g.requireDeveloper(context.userId);
+    return await d.restore(context.userId, data.payload);
+  });
+
 
 export const devSetRate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
