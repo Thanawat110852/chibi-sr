@@ -365,11 +365,15 @@ export async function backup() {
     const { data } = await supabaseAdmin.from(t).select("*");
     out[t] = data ?? [];
   }
-  return { createdAt: new Date().toISOString(), tables: out };
+  return {
+    createdAt: new Date().toISOString(),
+    json: JSON.stringify({ createdAt: new Date().toISOString(), tables: out }),
+  };
 }
 
 /** กู้คืนข้อมูลจากไฟล์สำรอง (upsert ทับของเดิม) */
-export async function restore(actor: string, payload: { tables: Record<string, unknown[]> }) {
+export async function restore(actor: string, raw: string) {
+  const payload = JSON.parse(raw) as { tables: Record<string, unknown[]> };
   const order = [
     "cards",
     "drop_rates",

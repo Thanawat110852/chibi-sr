@@ -236,12 +236,12 @@ export const devBackup = createServerFn({ method: "GET" })
 
 export const devRestore = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { payload: { tables: Record<string, unknown[]> } }) => data)
+  .inputValidator((data: { json: string }) => data)
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
     const d = await import("./dev.server");
     await g.requireDeveloper(context.userId);
-    return await d.restore(context.userId, data.payload);
+    return await d.restore(context.userId, data.json);
   });
 
 
