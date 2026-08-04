@@ -32,15 +32,19 @@ export async function assertNotBanned(userId: string) {
   const nowIso = new Date().toISOString();
   const { data } = await supabaseAdmin
     .from("bans")
-    .select("reason, end_at")
+    .select("reason, end_at, permanent")
     .eq("user_id", userId)
-    .eq("active", true)
-    .gt("end_at", nowIso)
-    .limit(1);
-  if (data && data.length > 0) {
-    throw new Error(`คุณถูกระงับการใช้งานถึง ${data[0]!.end_at} (เหตุผล: ${data[0]!.reason})`);
+    .eq("active", true);
+  const hit = (data ?? []).find((b) => b.permanent || (b.end_at && b.end_at > nowIso));
+  if (hit) {
+    throw new Error(
+      hit.permanent
+        ? `บัญชีถูกระงับถาวร (เหตุผล: ${hit.reason})`
+        : `คุณถูกระงับการใช้งานถึง ${hit.end_at} (เหตุผล: ${hit.reason})`,
+    );
   }
 }
+
 
 export async function getProfile(userId: string, email?: string, name?: string) {
   const { data } = await supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle();
