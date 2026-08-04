@@ -118,3 +118,29 @@ export const DISCOVERY_RARITIES: Rarity[] = ["LSR", "MSR", "TSR", "OSR"];
 
 /** Jigsaw: 2 ชิ้น = 1 SR Point */
 export const JIGSAW_PER_POINT = 2;
+
+/** ตัวเลือกเวลาหมดอายุจดหมาย (นาที) */
+export const MAIL_EXPIRY_OPTIONS = [
+  { key: "30m", label: "30 นาที", minutes: 30 },
+  { key: "1h", label: "1 ชั่วโมง", minutes: 60 },
+  { key: "6h", label: "6 ชั่วโมง", minutes: 360 },
+  { key: "24h", label: "24 ชั่วโมง", minutes: 1440 },
+  { key: "7d", label: "7 วัน", minutes: 10080 },
+  { key: "30d", label: "30 วัน", minutes: 43200 },
+  { key: "never", label: "ไม่หมดอายุ", minutes: 0 },
+];
+
+/** ราคาเพิ่ม 15% เมื่อซื้อเป็นของขวัญให้เพื่อน */
+export const GIFT_MARKUP = 1.15;
+
+export function giftPrice(price: number) {
+  return Math.ceil(price * GIFT_MARKUP);
+}
+
+export const LIMIT_PERIODS = [
+  { key: "none", label: "ไม่จำกัด" },
+  { key: "day", label: "ต่อวัน" },
+  { key: "week", label: "ต่อสัปดาห์" },
+  { key: "month", label: "ต่อเดือน" },
+];
+
