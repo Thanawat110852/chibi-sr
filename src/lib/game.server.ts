@@ -688,13 +688,28 @@ export async function loadState(userId: string, email?: string, name?: string) {
       (!m.expires_at || m.expires_at > nowIso),
   ).length;
 
+  const pf = await import("./profile.server");
+  const [bgRes, ownedBg, profileSettings] = await Promise.all([
+    supabaseAdmin.from("profile_backgrounds").select("*").order("sort_order"),
+    pf.ownedKeys(userId),
+    pf.getSettings(),
+  ]);
+  const allBg = bgRes.data ?? [];
+  const currentBg = allBg.find((b) => b.key === profile.background_key) ?? allBg[0] ?? null;
+
   return {
     profile: {
       ...profile,
       unique,
       tier: tierName(unique),
       totalOpens: profile.free_opens + profile.bonus_opens,
+      backgroundCss: currentBg?.css ?? "linear-gradient(135deg,#d8b4fe,#ffffff)",
     },
+    backgrounds: allBg.map((b) => ({
+      ...b,
+      owned: b.is_default || b.price === 0 || ownedBg.includes(b.key),
+    })),
+    profileSettings,
     cards: cardsRes.data ?? [],
     owned,
     rates: ratesRes.data ?? [],
