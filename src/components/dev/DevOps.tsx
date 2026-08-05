@@ -201,7 +201,7 @@ export function DevPlayerManager() {
               size="sm"
               variant="secondary"
               className="h-7"
-              onClick={() => ban.mutate({ userId: pl.id, hours: 0, reason: "ระงับถาวร", permanent: true })}
+              onClick={() => ban.mutate({ userId: pl.id, hours: 24 * 365 * 50, reason: "ระงับถาวร" })}
             >
               ระงับถาวร
             </Button>
