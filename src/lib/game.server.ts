@@ -405,7 +405,9 @@ export async function applyReward(userId: string, reward: Reward) {
         await syncBadges(userId);
         await maybeCrownFinisher(userId, await uniqueCount(userId));
       }
+    }
   }
+
 
   if (reward.background) {
     const pf = await import("./profile.server");
