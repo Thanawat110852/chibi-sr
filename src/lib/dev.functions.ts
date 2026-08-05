@@ -432,3 +432,120 @@ export const devResetPlayer = createServerFn({ method: "POST" })
     await g.log(data.userId, "dev_reset", {});
     return { ok: true };
   });
+
+/** ===== UPDATE 6.0 — Profile Customization (Developer) ===== */
+export const devBackgrounds = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.requireDeveloper(context.userId);
+    const [backgrounds, settings] = await Promise.all([pf.listBackgrounds(), pf.getSettings()]);
+    return { backgrounds, settings };
+  });
+
+export const devUpsertBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      key: string;
+      name: string;
+      css: string;
+      price: number;
+      enabled: boolean;
+      sort_order?: number;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.requireDeveloper(context.userId);
+    await pf.upsertBackground(data);
+    await g.devLog(context.userId, "background_upsert", data);
+    return { ok: true };
+  });
+
+export const devDeleteBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.requireDeveloper(context.userId);
+    await pf.deleteBackground(data.key);
+    await g.devLog(context.userId, "background_delete", data);
+    return { ok: true };
+  });
+
+export const devSetProfileSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      friend_id_change_enabled?: boolean;
+      friend_id_change_price?: number;
+      friend_id_change_limit?: number;
+      avatar_change_enabled?: boolean;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.requireDeveloper(context.userId);
+    const value = await pf.setSettings(data);
+    await g.devLog(context.userId, "profile_settings", data);
+    return value;
+  });
+
+/** แจกพื้นหลังผ่านกล่องจดหมาย (ว่าง = ทุกคน) */
+export const devGiftBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string; friendId?: number | null; expiresMinutes?: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const d = await import("./dev.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await g.requireDeveloper(context.userId);
+    const { data: bg } = await supabaseAdmin
+      .from("profile_backgrounds")
+      .select("key, name")
+      .eq("key", data.key)
+      .maybeSingle();
+    if (!bg) throw new Error("ไม่พบพื้นหลังนี้");
+    let targets: string[] = [];
+    if (data.friendId) {
+      const { data: t } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("friend_id", data.friendId)
+        .maybeSingle();
+      if (!t) throw new Error("ไม่พบ Friend ID นี้");
+      targets = [t.id];
+    }
+    await d.sendMailAdvanced(context.userId, {
+      title: `🎨 พื้นหลังโปรไฟล์ ${bg.name}`,
+      body: `รับพื้นหลัง "${bg.name}" ไปตกแต่งโปรไฟล์ได้เลย`,
+      reward: { background: bg.key },
+      targets,
+      expiresMinutes: data.expiresMinutes ?? 0,
+    });
+    return { ok: true, name: bg.name };
+  });
+
+/** สร้างโค้ดแจกพื้นหลัง */
+export const devBackgroundCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string; code?: string; max_uses: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await g.requireDeveloper(context.userId);
+    const code = (data.code?.trim() || g.randomCode("BG")).toUpperCase();
+    const { error } = await supabaseAdmin.from("redeem_codes").insert({
+      code,
+      reward: { background: data.key } as never,
+      max_uses: Math.max(1, Math.floor(data.max_uses)),
+    });
+    if (error) throw error;
+    await g.devLog(context.userId, "background_code", { code, key: data.key });
+    return { ok: true, code };
+  });

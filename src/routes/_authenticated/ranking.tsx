@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getRanking } from "@/lib/game.functions";
+import { Avatar } from "@/components/Avatar";
 
 export const Route = createFileRoute("/_authenticated/ranking")({
   head: () => ({
@@ -27,6 +28,7 @@ function Ranking() {
           <span className={`w-7 text-center font-extrabold ${i < 3 ? "text-gold" : "text-muted-foreground"}`}>
             {i + 1}
           </span>
+          <Avatar url={p.avatar_url} name={p.display_name} size={36} />
           <div className="flex-1">
             <p className="text-sm font-bold">
               {p.display_name} {p.master_badge && "🏅"} {p.first_finisher && "👑"}

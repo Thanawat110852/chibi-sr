@@ -449,3 +449,48 @@ export const giftPoints = createServerFn({ method: "POST" })
     return { ok: true, to: target.data.display_name, amount };
   });
 
+
+/** ===== UPDATE 6.0 — ปรับแต่งโปรไฟล์ ===== */
+export const getCustomization = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const pf = await import("./profile.server");
+    return await pf.customization(context.userId);
+  });
+
+export const buyBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.assertNotBanned(context.userId);
+    return await pf.buyBackground(context.userId, data.key);
+  });
+
+export const selectBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string }) => data)
+  .handler(async ({ data, context }) => {
+    const pf = await import("./profile.server");
+    return await pf.selectBackground(context.userId, data.key);
+  });
+
+export const uploadAvatar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { dataUrl: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.assertNotBanned(context.userId);
+    return await pf.uploadAvatar(context.userId, data.dataUrl);
+  });
+
+export const changeFriendId = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    const pf = await import("./profile.server");
+    await g.assertNotBanned(context.userId);
+    return await pf.changeFriendId(context.userId);
+  });

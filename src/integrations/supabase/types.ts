@@ -38,6 +38,24 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       bans: {
         Row: {
           active: boolean
@@ -231,6 +249,30 @@ export type Database = {
         }
         Relationships: []
       }
+      friend_id_history: {
+        Row: {
+          created_at: string
+          id: string
+          new_friend_id: number | null
+          old_friend_id: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          new_friend_id?: number | null
+          old_friend_id?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          new_friend_id?: number | null
+          old_friend_id?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_state: {
         Row: {
           first_finished_at: string | null
@@ -356,9 +398,49 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_backgrounds: {
+        Row: {
+          created_at: string
+          css: string
+          enabled: boolean
+          id: string
+          is_default: boolean
+          key: string
+          name: string
+          price: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          css: string
+          enabled?: boolean
+          id?: string
+          is_default?: boolean
+          key: string
+          name: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          css?: string
+          enabled?: boolean
+          id?: string
+          is_default?: boolean
+          key?: string
+          name?: string
+          price?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
+          background_key: string
           badges: string[]
           bonus_opens: number
           claimed_evening: boolean
@@ -369,6 +451,7 @@ export type Database = {
           fragments: number
           free_opens: number
           friend_id: number | null
+          friend_id_changes: number
           id: string
           jigsaw: number
           last_jigsaw_date: string | null
@@ -383,6 +466,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          background_key?: string
           badges?: string[]
           bonus_opens?: number
           claimed_evening?: boolean
@@ -393,6 +477,7 @@ export type Database = {
           fragments?: number
           free_opens?: number
           friend_id?: number | null
+          friend_id_changes?: number
           id: string
           jigsaw?: number
           last_jigsaw_date?: string | null
@@ -407,6 +492,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          background_key?: string
           badges?: string[]
           bonus_opens?: number
           claimed_evening?: boolean
@@ -417,6 +503,7 @@ export type Database = {
           fragments?: number
           free_opens?: number
           friend_id?: number | null
+          friend_id_changes?: number
           id?: string
           jigsaw?: number
           last_jigsaw_date?: string | null
@@ -578,6 +665,24 @@ export type Database = {
           id?: string
           used_at?: string | null
           used_by?: string | null
+        }
+        Relationships: []
+      }
+      user_backgrounds: {
+        Row: {
+          background_key: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          background_key: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          background_key?: string
+          created_at?: string
+          user_id?: string
         }
         Relationships: []
       }

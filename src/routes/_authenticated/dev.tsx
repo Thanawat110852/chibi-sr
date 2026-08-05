@@ -16,6 +16,13 @@ import {
   devResetPlayer,
 } from "@/lib/dev.functions";
 import type { Rarity } from "@/lib/game-data";
+import {
+  DevDashboard,
+  DevMailTools,
+  DevMaintenance,
+  DevPlayerManager,
+} from "@/components/dev/DevOps";
+import { DevProfileCustomization } from "@/components/dev/DevProfileCustomization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -54,6 +61,13 @@ function Dev() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">แผงผู้พัฒนา</h1>
+
+      <DevDashboard stats={data.stats} jigsawRates={data.jigsawRates} />
+      <DevPlayerManager />
+      <DevMailTools />
+      <DevProfileCustomization />
+      <DevMaintenance />
+
 
       <section className="panel p-4">
         <h2 className="text-sm font-bold">อัตราการออก / Fragment</h2>
