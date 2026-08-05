@@ -428,6 +428,7 @@ export function rewardText(r: Reward): string {
   if (r.tsr) parts.push(`TSR Pack Ticket ${r.tsr} ใบ`);
   if (r.card_no) parts.push(`การ์ดหมายเลข ${r.card_no}`);
   if (r.badge) parts.push("Master Collector Badge");
+  if (r.background) parts.push("พื้นหลังโปรไฟล์");
   return parts.length ? parts.join(" + ") : "ไม่มีรางวัล";
 }
 
