@@ -3,7 +3,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useGame, useAction } from "@/hooks/useGame";
-import { buyItem, claimDailyJigsaw, getPurchases } from "@/lib/game.functions";
+import {
+  buyBackground,
+  buyItem,
+  claimDailyJigsaw,
+  getPurchases,
+  selectBackground,
+} from "@/lib/game.functions";
 import { giftPrice } from "@/lib/game-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
