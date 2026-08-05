@@ -13,6 +13,7 @@ export type Reward = {
   tsr?: number;
   card_no?: number;
   badge?: boolean;
+  background?: string;
 };
 
 
