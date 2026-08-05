@@ -55,6 +55,13 @@ function Dev() {
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">แผงผู้พัฒนา</h1>
 
+      <DevDashboard stats={data.stats} jigsawRates={data.jigsawRates} />
+      <DevPlayerManager />
+      <DevMailTools />
+      <DevProfileCustomization />
+      <DevMaintenance />
+
+
       <section className="panel p-4">
         <h2 className="text-sm font-bold">อัตราการออก / Fragment</h2>
         <div className="mt-2 space-y-2">
