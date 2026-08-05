@@ -42,6 +42,8 @@
   --color-msr: var(--msr);
   --color-tsr: var(--tsr);
   --color-osr: var(--osr);
+  --color-pastel-foreground: var(--pastel-foreground);
+  --color-pastel-muted: var(--pastel-muted);
 
   --font-display: "Kanit", "Noto Sans Thai", ui-sans-serif, system-ui;
   --font-sans: "Noto Sans Thai", ui-sans-serif, system-ui;
