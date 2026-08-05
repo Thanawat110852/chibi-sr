@@ -16,6 +16,13 @@ import {
   devResetPlayer,
 } from "@/lib/dev.functions";
 import type { Rarity } from "@/lib/game-data";
+import {
+  DevDashboard,
+  DevMailTools,
+  DevMaintenance,
+  DevPlayerManager,
+} from "@/components/dev/DevOps";
+import { DevProfileCustomization } from "@/components/dev/DevProfileCustomization";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
