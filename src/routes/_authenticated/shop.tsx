@@ -126,7 +126,48 @@ function Shop() {
         );
       })}
 
+      <section className="panel space-y-3 p-4">
+        <div className="flex items-end justify-between">
+          <h2 className="text-sm font-bold">🖼️ พื้นหลังโปรไฟล์ (Pastel Collection)</h2>
+          <span className="text-[10px] text-muted-foreground">ซื้อครั้งเดียว ใช้ถาวร</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {data.backgrounds
+            .filter((b) => b.enabled || b.owned)
+            .map((b) => (
+              <div key={b.key} className="rounded-lg bg-surface-2 p-2">
+                <div
+                  className="h-14 w-full rounded-md border border-border"
+                  style={{ background: b.css }}
+                />
+                <p className="mt-1 truncate text-[11px] font-bold">{b.name}</p>
+                {b.owned ? (
+                  <Button
+                    size="sm"
+                    variant={data.profile.background_key === b.key ? "default" : "secondary"}
+                    className="mt-1 h-7 w-full text-[11px] font-bold"
+                    disabled={data.profile.background_key === b.key || pick.isPending}
+                    onClick={() => pick.mutate({ key: b.key })}
+                  >
+                    {data.profile.background_key === b.key ? "ใช้อยู่" : "ใช้พื้นหลังนี้"}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    className="mt-1 h-7 w-full text-[11px] font-bold"
+                    disabled={buyBg.isPending || data.profile.sr_points < b.price}
+                    onClick={() => buyBg.mutate({ key: b.key })}
+                  >
+                    ⭐ {b.price}
+                  </Button>
+                )}
+              </div>
+            ))}
+        </div>
+      </section>
+
       <section className="panel p-4">
+
         <h2 className="text-sm font-bold">ประวัติการซื้อ</h2>
         <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
           {(history ?? []).length === 0 && <p>ยังไม่มีประวัติ</p>}
