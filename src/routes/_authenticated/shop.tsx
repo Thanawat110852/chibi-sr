@@ -45,6 +45,12 @@ function Shop() {
   const jigsaw = useAction(useServerFn(claimDailyJigsaw), {
     success: (r) => `รับ ${r.amount} Jigsaw!`,
   });
+  const buyBg = useAction(useServerFn(buyBackground), {
+    success: (r) => `ซื้อพื้นหลัง ${r.name} แล้ว!`,
+  });
+  const pick = useAction(useServerFn(selectBackground), {
+    success: (r) => `เปลี่ยนพื้นหลังเป็น ${r.name}`,
+  });
   const [giftMode, setGiftMode] = useState(false);
   const [friendId, setFriendId] = useState("");
 
