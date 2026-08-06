@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated/missions")({
   head: () => ({
     meta: [
       { title: "ภารกิจสะสม — SR Card Collection" },
-      { name: "description", content: "ภารกิจสะสมการ์ด 15/27/40/50/67 ใบ พร้อมรางวัลพิเศษ" },
+      { name: "description", content: "ภารกิจสะสมการ์ด 15/27/40/50/80 ใบ พร้อมรางวัลพิเศษ" },
       { property: "og:title", content: "ภารกิจสะสม" },
       { property: "og:description", content: "ทำภารกิจสะสมการ์ดเพื่อรับสิทธิ์เปิดฟรีและ MSR Pack" },
     ],
@@ -24,7 +24,7 @@ function Missions() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-extrabold">ภารกิจสะสม</h1>
-      <p className="text-xs text-muted-foreground">สะสมแล้ว {data.profile.unique}/67 ใบ</p>
+      <p className="text-xs text-muted-foreground">สะสมแล้ว {data.profile.unique}/80 ใบ</p>
       {data.missions.map((m) => (
         <div key={m.key} className="panel p-4">
           <div className="flex items-center gap-3">

@@ -167,7 +167,7 @@ function Dev() {
           {data.players.map((pl) => (
             <div key={pl.id} className="rounded bg-background/40 p-2">
               <p className="font-bold">
-                {pl.display_name} · {pl.cards}/67 ใบ · ⭐ {pl.sr_points}
+                {pl.display_name} · {pl.cards}/80 ใบ · ⭐ {pl.sr_points}
               </p>
               <div className="mt-1 flex flex-wrap gap-1">
                 <Button size="sm" variant="secondary" onClick={() => grant.mutate({ userId: pl.id, reward: { opens: 1 } })}>
