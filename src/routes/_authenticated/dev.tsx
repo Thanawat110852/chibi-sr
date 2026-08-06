@@ -67,7 +67,10 @@ function Dev() {
       <DevPlayerManager />
       <DevMailTools />
       <DevProfileCustomization />
+      <DevRoyale />
+      <DevCardDrops cards={data.cards} />
       <DevMaintenance />
+
 
 
       <section className="panel p-4">
