@@ -23,6 +23,7 @@ import {
   DevPlayerManager,
 } from "@/components/dev/DevOps";
 import { DevProfileCustomization } from "@/components/dev/DevProfileCustomization";
+import { DevRoyale, DevCardDrops } from "@/components/dev/DevRoyale";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
