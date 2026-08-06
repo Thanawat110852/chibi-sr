@@ -342,8 +342,8 @@ export async function maybeCrownFinisher(userId: string, unique: number) {
       .eq("id", true);
     await supabaseAdmin.from("profiles").update({ first_finisher: true }).eq("id", userId);
     await supabaseAdmin.from("mail_messages").insert({
-      title: "🎉 ผู้สะสมครบ 67 ใบคนแรก!",
-      body: "ยินดีด้วย! คุณเป็นผู้สะสมการ์ดครบ 67 ใบคนแรก รับเงินรางวัล 100 บาท ติดต่อผู้พัฒนาเพื่อรับรางวัล",
+      title: "🎉 ผู้สะสมครบ 80 ใบคนแรก!",
+      body: "ยินดีด้วย! คุณเป็นผู้สะสมการ์ดครบ 80 ใบคนแรก รับเงินรางวัล 100 บาท ติดต่อผู้พัฒนาเพื่อรับรางวัล",
       target_user: userId,
       reward: {},
     });

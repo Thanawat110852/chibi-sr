@@ -160,6 +160,54 @@ export type Database = {
           },
         ]
       }
+      db_cards: {
+        Row: {
+          active: boolean
+          anime: string
+          card_no: number
+          created_at: string
+          first_finder: string | null
+          first_found_at: string | null
+          fragment_value: number
+          id: string
+          image_url: string
+          name: string
+          season: number
+          tier: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          anime?: string
+          card_no: number
+          created_at?: string
+          first_finder?: string | null
+          first_found_at?: string | null
+          fragment_value?: number
+          id?: string
+          image_url?: string
+          name: string
+          season?: number
+          tier: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          anime?: string
+          card_no?: number
+          created_at?: string
+          first_finder?: string | null
+          first_found_at?: string | null
+          fragment_value?: number
+          id?: string
+          image_url?: string
+          name?: string
+          season?: number
+          tier?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dev_logs: {
         Row: {
           action: string
@@ -305,6 +353,60 @@ export type Database = {
         Update: {
           amount?: number
           enabled?: boolean
+          weight?: number
+        }
+        Relationships: []
+      }
+      lucky_royale_pulls: {
+        Row: {
+          created_at: string
+          detail: Json
+          display_name: string
+          id: string
+          prize_key: string
+          prize_text: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          display_name?: string
+          id?: string
+          prize_key: string
+          prize_text?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          display_name?: string
+          id?: string
+          prize_key?: string
+          prize_text?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      lucky_royale_rates: {
+        Row: {
+          enabled: boolean
+          key: string
+          label: string
+          sort_order: number
+          weight: number
+        }
+        Insert: {
+          enabled?: boolean
+          key: string
+          label: string
+          sort_order?: number
+          weight?: number
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          label?: string
+          sort_order?: number
           weight?: number
         }
         Relationships: []
@@ -711,6 +813,35 @@ export type Database = {
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_db_cards: {
+        Row: {
+          copies: number
+          db_card_id: string
+          discovered_at: string
+          user_id: string
+        }
+        Insert: {
+          copies?: number
+          db_card_id: string
+          discovered_at?: string
+          user_id: string
+        }
+        Update: {
+          copies?: number
+          db_card_id?: string
+          discovered_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_db_cards_db_card_id_fkey"
+            columns: ["db_card_id"]
+            isOneToOne: false
+            referencedRelation: "db_cards"
             referencedColumns: ["id"]
           },
         ]

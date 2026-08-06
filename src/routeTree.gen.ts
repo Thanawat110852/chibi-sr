@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthenticatedCollectionRouteImport } from './routes/_authenticated/collection'
 import { Route as AuthenticatedDevRouteImport } from './routes/_authenticated/dev'
+import { Route as AuthenticatedDimensionRouteImport } from './routes/_authenticated/dimension'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedMailRouteImport } from './routes/_authenticated/mail'
 import { Route as AuthenticatedMissionsRouteImport } from './routes/_authenticated/missions'
@@ -39,6 +40,11 @@ const AuthenticatedCollectionRoute = AuthenticatedCollectionRouteImport.update({
 const AuthenticatedDevRoute = AuthenticatedDevRouteImport.update({
   id: '/dev',
   path: '/dev',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDimensionRoute = AuthenticatedDimensionRouteImport.update({
+  id: '/dimension',
+  path: '/dimension',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/dev': typeof AuthenticatedDevRoute
+  '/dimension': typeof AuthenticatedDimensionRoute
   '/home': typeof AuthenticatedHomeRoute
   '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/collection': typeof AuthenticatedCollectionRoute
   '/dev': typeof AuthenticatedDevRoute
+  '/dimension': typeof AuthenticatedDimensionRoute
   '/home': typeof AuthenticatedHomeRoute
   '/mail': typeof AuthenticatedMailRoute
   '/missions': typeof AuthenticatedMissionsRoute
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/collection': typeof AuthenticatedCollectionRoute
   '/_authenticated/dev': typeof AuthenticatedDevRoute
+  '/_authenticated/dimension': typeof AuthenticatedDimensionRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/mail': typeof AuthenticatedMailRoute
   '/_authenticated/missions': typeof AuthenticatedMissionsRoute
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/collection'
     | '/dev'
+    | '/dimension'
     | '/home'
     | '/mail'
     | '/missions'
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/'
     | '/collection'
     | '/dev'
+    | '/dimension'
     | '/home'
     | '/mail'
     | '/missions'
@@ -156,6 +167,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/collection'
     | '/_authenticated/dev'
+    | '/_authenticated/dimension'
     | '/_authenticated/home'
     | '/_authenticated/mail'
     | '/_authenticated/missions'
@@ -199,6 +211,13 @@ declare module '@tanstack/react-router' {
       path: '/dev'
       fullPath: '/dev'
       preLoaderRoute: typeof AuthenticatedDevRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dimension': {
+      id: '/_authenticated/dimension'
+      path: '/dimension'
+      fullPath: '/dimension'
+      preLoaderRoute: typeof AuthenticatedDimensionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/home': {
@@ -263,6 +282,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCollectionRoute: typeof AuthenticatedCollectionRoute
   AuthenticatedDevRoute: typeof AuthenticatedDevRoute
+  AuthenticatedDimensionRoute: typeof AuthenticatedDimensionRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedMailRoute: typeof AuthenticatedMailRoute
   AuthenticatedMissionsRoute: typeof AuthenticatedMissionsRoute
@@ -276,6 +296,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCollectionRoute: AuthenticatedCollectionRoute,
   AuthenticatedDevRoute: AuthenticatedDevRoute,
+  AuthenticatedDimensionRoute: AuthenticatedDimensionRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedMailRoute: AuthenticatedMailRoute,
   AuthenticatedMissionsRoute: AuthenticatedMissionsRoute,

@@ -11,9 +11,9 @@ export const Route = createFileRoute("/_authenticated/collection")({
   head: () => ({
     meta: [
       { title: "คลังการ์ด — SR Card Collection" },
-      { name: "description", content: "ดูการ์ดจิบิทั้ง 67 ใบ และแลก Fragment เป็นการ์ดที่ยังไม่มี" },
+      { name: "description", content: "ดูการ์ดจิบิทั้ง 80 ใบ และแลก Fragment เป็นการ์ดที่ยังไม่มี" },
       { property: "og:title", content: "คลังการ์ด — SR Card Collection" },
-      { property: "og:description", content: "การ์ดจิบิ 67 ใบและระบบแลก Fragment" },
+      { property: "og:description", content: "การ์ดจิบิ 80 ใบและระบบแลก Fragment" },
     ],
   }),
   component: Collection,
@@ -39,7 +39,7 @@ function Collection() {
       <div className="flex items-end justify-between">
         <h1 className="text-xl font-extrabold">คลังการ์ด</h1>
         <p className="text-xs text-muted-foreground">
-          {data.owned.length}/67 ใบ · 🧩 {data.profile.fragments}
+          {data.owned.length}/80 ใบ · 🧩 {data.profile.fragments}
         </p>
       </div>
 

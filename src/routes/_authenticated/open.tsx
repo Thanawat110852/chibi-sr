@@ -70,7 +70,7 @@ function Open() {
                 <span className="text-ssr">🧩 การ์ดซ้ำ → +{result.fragmentsGained} Fragment</span>
               )}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">สะสมแล้ว {result.uniqueTotal}/67 ใบ</p>
+            <p className="mt-1 text-xs text-muted-foreground">สะสมแล้ว {result.uniqueTotal}/80 ใบ</p>
           </div>
         ) : (
           <>

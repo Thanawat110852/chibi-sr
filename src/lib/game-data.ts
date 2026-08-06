@@ -60,15 +60,33 @@ export const RARITY_STYLE: Record<Rarity, { text: string; ring: string; glow: st
     },
   };
 
-export const TOTAL_CARDS = 67;
+export const TOTAL_CARDS = 80;
+
+/** ===== UPDATE 5.0 — Dimension Breaker ===== */
+export const DB_TOTAL = 100;
+
+/** น้ำหนักการสุ่มระดับ DB-1 … DB-5 */
+export const DB_TIER_WEIGHT = [45, 30, 15, 8, 2];
+
+export const DB_TIERS = [
+  { tier: 1, name: "DB-1 Rift", style: RARITY_STYLE.R },
+  { tier: 2, name: "DB-2 Gate", style: RARITY_STYLE.SSR },
+  { tier: 3, name: "DB-3 Vortex", style: RARITY_STYLE.UR },
+  { tier: 4, name: "DB-4 Legend", style: RARITY_STYLE.LSR },
+  { tier: 5, name: "DB-5 Mythic", style: RARITY_STYLE.OSR },
+] as const;
+
+export function dbTierStyle(tier: number) {
+  return (DB_TIERS.find((t) => t.tier === tier) ?? DB_TIERS[0]).style;
+}
 
 export const TIERS = [
   { min: 0, max: 15, name: "Beginner Collector" },
   { min: 16, max: 27, name: "Advanced Collector" },
   { min: 28, max: 40, name: "Expert Collector" },
   { min: 41, max: 50, name: "Elite Collector" },
-  { min: 51, max: 66, name: "Legend Collector" },
-  { min: 67, max: 67, name: "Master Collector" },
+  { min: 51, max: 79, name: "Legend Collector" },
+  { min: 80, max: 80, name: "Master Collector" },
 ];
 
 export function tierName(unique: number): string {
