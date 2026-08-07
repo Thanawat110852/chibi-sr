@@ -454,6 +454,7 @@ export type Database = {
           sender: string
           target_user: string | null
           title: string
+          trade_id: string | null
         }
         Insert: {
           body: string
@@ -465,6 +466,7 @@ export type Database = {
           sender?: string
           target_user?: string | null
           title: string
+          trade_id?: string | null
         }
         Update: {
           body?: string
@@ -476,8 +478,17 @@ export type Database = {
           sender?: string
           target_user?: string | null
           title?: string
+          trade_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "mail_messages_trade_id_fkey"
+            columns: ["trade_id"]
+            isOneToOne: false
+            referencedRelation: "trades"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mission_claims: {
         Row: {
@@ -737,6 +748,74 @@ export type Database = {
         }
         Relationships: []
       }
+      trades: {
+        Row: {
+          buyer_friend_id: number | null
+          buyer_id: string
+          buyer_name: string
+          card_id: string
+          card_name: string
+          card_no: number
+          created_at: string
+          expires_at: string
+          id: string
+          price: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          resolved_at: string | null
+          seller_friend_id: number | null
+          seller_id: string
+          seller_name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          buyer_friend_id?: number | null
+          buyer_id: string
+          buyer_name?: string
+          card_id: string
+          card_name?: string
+          card_no?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          price?: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          resolved_at?: string | null
+          seller_friend_id?: number | null
+          seller_id: string
+          seller_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_friend_id?: number | null
+          buyer_id?: string
+          buyer_name?: string
+          card_id?: string
+          card_name?: string
+          card_no?: number
+          created_at?: string
+          expires_at?: string
+          id?: string
+          price?: number
+          rarity?: Database["public"]["Enums"]["rarity"]
+          resolved_at?: string | null
+          seller_friend_id?: number | null
+          seller_id?: string
+          seller_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trades_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transfer_codes: {
         Row: {
           amount: number
@@ -872,6 +951,66 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_banned_seller_trades: {
+        Args: never
+        Returns: {
+          buyer_friend_id: number | null
+          buyer_id: string
+          buyer_name: string
+          card_id: string
+          card_name: string
+          card_no: number
+          created_at: string
+          expires_at: string
+          id: string
+          price: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          resolved_at: string | null
+          seller_friend_id: number | null
+          seller_id: string
+          seller_name: string
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "trades"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      execute_trade: {
+        Args: { _actor: string; _trade_id: string }
+        Returns: Json
+      }
+      expire_trades: {
+        Args: never
+        Returns: {
+          buyer_friend_id: number | null
+          buyer_id: string
+          buyer_name: string
+          card_id: string
+          card_name: string
+          card_no: number
+          created_at: string
+          expires_at: string
+          id: string
+          price: number
+          rarity: Database["public"]["Enums"]["rarity"]
+          resolved_at: string | null
+          seller_friend_id: number | null
+          seller_id: string
+          seller_name: string
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "trades"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       gen_friend_id: { Args: never; Returns: number }
       has_role: {
         Args: {
@@ -880,6 +1019,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      revert_trade: { Args: { _trade_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "developer"

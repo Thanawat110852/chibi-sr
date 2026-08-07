@@ -3,7 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useAction } from "@/hooks/useGame";
 import { getMail, readMail, claimMail, claimAllMail, deleteMail } from "@/lib/game.functions";
+import { answerTrade } from "@/lib/trade.functions";
+import { TRADE_STATUS_LABEL } from "@/lib/game-data";
 import { Button } from "@/components/ui/button";
+
 
 export const Route = createFileRoute("/_authenticated/mail")({
   head: () => ({
@@ -38,6 +41,8 @@ function Mail() {
     success: (r) => `รับรางวัลทั้งหมด ${r.count} ฉบับ`,
   });
   const remove = useAction(useServerFn(deleteMail), { success: () => "ลบจดหมายแล้ว" });
+  const answer = useAction(useServerFn(answerTrade), { success: (r) => r.text });
+
 
   const mails = data ?? [];
   const unread = mails.filter((m) => !m.read && !m.expired).length;
@@ -94,7 +99,33 @@ function Mail() {
             </p>
           )}
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
+            {m.trade &&
+              (m.trade.status === "pending" && !m.expired ? (
+                <>
+                  <Button
+                    size="sm"
+                    className="font-bold"
+                    disabled={answer.isPending}
+                    onClick={() => answer.mutate({ tradeId: m.trade!.id, accept: true })}
+                  >
+                    ✅ ตกลงซื้อ ({m.trade.price} ⭐)
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={answer.isPending}
+                    onClick={() => answer.mutate({ tradeId: m.trade!.id, accept: false })}
+                  >
+                    ❌ ปฏิเสธ
+                  </Button>
+                </>
+              ) : (
+                <span className="self-center text-[11px] font-bold text-muted-foreground">
+                  สถานะคำขอ: {TRADE_STATUS_LABEL[m.trade.status] ?? m.trade.status}
+                </span>
+              ))}
+
             {m.hasReward && (
               <Button
                 size="sm"

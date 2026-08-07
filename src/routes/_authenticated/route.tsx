@@ -18,9 +18,11 @@ const NAV = [
   { to: "/open", label: "เปิดการ์ด", icon: "✨" },
   { to: "/collection", label: "คลัง", icon: "🗂️" },
   { to: "/dimension", label: "DB", icon: "🌌" },
+  { to: "/trade", label: "ซื้อขาย", icon: "🤝" },
   { to: "/shop", label: "ร้านค้า", icon: "🛒" },
   { to: "/profile", label: "โปรไฟล์", icon: "👤" },
 ] as const;
+
 
 function Shell() {
   const { data } = useGame();

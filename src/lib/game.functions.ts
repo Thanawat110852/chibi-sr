@@ -275,11 +275,16 @@ export const getMail = createServerFn({ method: "GET" })
       .from("mail_claims")
       .select("*")
       .eq("user_id", userId);
+    const tradeIds = (mails ?? []).map((m) => m.trade_id).filter(Boolean) as string[];
+    const { data: trades } = tradeIds.length
+      ? await supabaseAdmin.from("trades").select("id, status, price, card_name, rarity").in("id", tradeIds)
+      : { data: [] };
     return (mails ?? [])
       .map((m) => {
         const c = (claims ?? []).find((x) => x.mail_id === m.id);
         const expired = Boolean(m.expires_at && m.expires_at < nowIso);
         const reward = (m.reward ?? {}) as Reward;
+        const trade = m.trade_id ? (trades ?? []).find((t) => t.id === m.trade_id) ?? null : null;
         return {
           ...m,
           read: Boolean(c?.read_at),
@@ -288,10 +293,12 @@ export const getMail = createServerFn({ method: "GET" })
           expired,
           rewardText: g.rewardText(reward),
           hasReward: Object.keys(reward).length > 0,
+          trade,
         };
       })
       .filter((m) => !m.deleted);
   });
+
 
 export const readMail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

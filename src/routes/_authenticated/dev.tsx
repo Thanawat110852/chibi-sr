@@ -24,6 +24,7 @@ import {
 } from "@/components/dev/DevOps";
 import { DevProfileCustomization } from "@/components/dev/DevProfileCustomization";
 import { DevRoyale, DevCardDrops } from "@/components/dev/DevRoyale";
+import { DevTrading } from "@/components/dev/DevTrading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -67,6 +68,7 @@ function Dev() {
       <DevPlayerManager />
       <DevMailTools />
       <DevProfileCustomization />
+      <DevTrading />
       <DevRoyale />
       <DevCardDrops cards={data.cards} />
       <DevMaintenance />
