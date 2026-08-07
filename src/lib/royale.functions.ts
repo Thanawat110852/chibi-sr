@@ -35,6 +35,8 @@ export const devRoyaleOverview = createServerFn({ method: "GET" })
     ]);
     return {
       settings: await r.royaleSettings(),
+      bonus: await r.dbBonusSettings(),
+
       rates: rates.data ?? [],
       cards: cards.data ?? [],
       pulls: pulls.data ?? [],
