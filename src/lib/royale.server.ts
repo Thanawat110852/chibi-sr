@@ -212,10 +212,17 @@ export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
 
   if (prize.key === "db_card") {
     const drawn = await drawDbCard(userId);
-    result.dbCard = { ...drawn.card, isNew: drawn.isNew, fragmentsGained: drawn.fragmentsGained };
+    result.dbCard = {
+      ...drawn.card,
+      isNew: drawn.isNew,
+      fragmentsGained: drawn.fragmentsGained,
+      jigsawGained: drawn.jigsawGained,
+      pointsGained: drawn.pointsGained,
+    };
     result.text = drawn.isNew
-      ? `🌌 DB-${drawn.card.tier} ${drawn.card.name}`
-      : `🌌 การ์ดซ้ำ → +${drawn.fragmentsGained} Fragment`;
+      ? `🌌 DB-${drawn.card.tier} ${drawn.card.name}${drawn.pointsGained ? ` (+${drawn.pointsGained} SR Point)` : ""}`
+      : `🌌 การ์ดซ้ำ → +${drawn.fragmentsGained} Fragment +${drawn.jigsawGained} Jigsaw`;
+
   } else if (prize.key === "main_card") {
     const cardNo = await randomMainCardNo();
     if (cardNo) {
