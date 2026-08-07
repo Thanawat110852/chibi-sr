@@ -168,10 +168,13 @@ export type RoyaleResult = {
   dbCard?: Awaited<ReturnType<typeof drawDbCard>>["card"] & {
     isNew: boolean;
     fragmentsGained: number;
+    jigsawGained: number;
+    pointsGained: number;
   };
   mainCardNo?: number;
   spent: number;
 };
+
 
 /** Lucky Royale — สุ่มพิเศษลุ้นรับการ์ด Dimension Breaker */
 export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
