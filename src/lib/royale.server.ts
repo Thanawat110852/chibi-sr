@@ -1,7 +1,12 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { log, rewardText, applyReward, bkk } from "./game.server";
 import type { Reward } from "./game.server";
-import { DB_TIER_WEIGHT } from "./game-data";
+import {
+  DB_DISCOVERY_BONUS_DEFAULT,
+  DB_DUP_FRAGMENTS_DEFAULT,
+  DB_DUP_JIGSAW_DEFAULT,
+  DB_TIER_WEIGHT,
+} from "./game-data";
 
 export type RoyaleSettings = { enabled: boolean; price: number; dup_fragments: number };
 
