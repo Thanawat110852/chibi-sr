@@ -162,3 +162,37 @@ export const LIMIT_PERIODS = [
   { key: "month", label: "ต่อเดือน" },
 ];
 
+
+/** ===== UPDATE 5.5 — Direct Card Trading ===== */
+/** ราคาตลาดกลางของแต่ละระดับ (ผู้ขายตั้งราคาเองไม่ได้) */
+export const MARKET_PRICE_DEFAULT: Record<Rarity, number> = {
+  R: 20,
+  SR: 40,
+  SSR: 70,
+  UR: 100,
+  LSR: 140,
+  MSR: 220,
+  TSR: 400,
+  OSR: 700,
+};
+
+export const TRADE_STATUS_LABEL: Record<string, string> = {
+  pending: "รออนุมัติ",
+  completed: "สำเร็จ",
+  rejected: "ปฏิเสธ",
+  expired: "หมดอายุ",
+  cancelled: "ยกเลิก",
+  reverted: "ยกเลิกโดยผู้พัฒนา",
+};
+
+/** ===== UPDATE 7.5.5 — Dimension Breaker Improvement ===== */
+export const DB_DISCOVERY_BONUS_DEFAULT: Record<number, number> = {
+  1: 50,
+  2: 100,
+  3: 150,
+  4: 200,
+  5: 250,
+};
+
+export const DB_DUP_FRAGMENTS_DEFAULT = 30;
+export const DB_DUP_JIGSAW_DEFAULT = 20;
