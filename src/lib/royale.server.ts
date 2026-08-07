@@ -29,6 +29,42 @@ function weighted<T extends { weight?: number; rate?: number }>(rows: T[]): T {
   return rows[rows.length - 1]!;
 }
 
+export type DbBonusSettings = {
+  enabled: boolean;
+  discovery: Record<string, number>;
+  dup_fragments: number;
+  dup_jigsaw: number;
+};
+
+/** UPDATE 7.5.5 — โบนัสค้นพบครั้งแรก + รางวัลการ์ดซ้ำ */
+export async function dbBonusSettings(): Promise<DbBonusSettings> {
+  const { data } = await supabaseAdmin
+    .from("app_settings")
+    .select("value")
+    .eq("key", "db_bonus")
+    .maybeSingle();
+  const v = (data?.value ?? {}) as Partial<DbBonusSettings>;
+  return {
+    enabled: v.enabled !== false,
+    discovery: { ...DB_DISCOVERY_BONUS_DEFAULT, ...(v.discovery ?? {}) } as Record<string, number>,
+    dup_fragments: Number(v.dup_fragments ?? DB_DUP_FRAGMENTS_DEFAULT),
+    dup_jigsaw: Number(v.dup_jigsaw ?? DB_DUP_JIGSAW_DEFAULT),
+  };
+}
+
+export async function saveDbBonusSettings(patch: Partial<DbBonusSettings>) {
+  const current = await dbBonusSettings();
+  const next = {
+    ...current,
+    ...patch,
+    discovery: { ...current.discovery, ...(patch.discovery ?? {}) },
+  };
+  await supabaseAdmin
+    .from("app_settings")
+    .upsert({ key: "db_bonus", value: next as never }, { onConflict: "key" });
+  return next;
+}
+
 /** สุ่มการ์ด Dimension Breaker (ระดับ DB-1 ถึง DB-5 ตามน้ำหนัก) */
 export async function drawDbCard(userId: string) {
   const { data: all } = await supabaseAdmin.from("db_cards").select("*").eq("active", true);
@@ -49,25 +85,26 @@ export async function drawDbCard(userId: string) {
     .eq("db_card_id", card.id)
     .maybeSingle();
 
+  const bonus = await dbBonusSettings();
   let fragmentsGained = 0;
+  let jigsawGained = 0;
+  let pointsGained = 0;
+
   if (owned) {
-    fragmentsGained = card.fragment_value;
+    fragmentsGained = bonus.dup_fragments;
+    jigsawGained = bonus.dup_jigsaw;
     await supabaseAdmin
       .from("user_db_cards")
       .update({ copies: owned.copies + 1 })
       .eq("user_id", userId)
       .eq("db_card_id", card.id);
-    const { data: p } = await supabaseAdmin
-      .from("profiles")
-      .select("fragments")
-      .eq("id", userId)
-      .single();
-    await supabaseAdmin
-      .from("profiles")
-      .update({ fragments: (p?.fragments ?? 0) + fragmentsGained })
-      .eq("id", userId);
+    await applyReward(userId, { fragments: fragmentsGained, jigsaw: jigsawGained });
   } else {
     await supabaseAdmin.from("user_db_cards").insert({ user_id: userId, db_card_id: card.id });
+    if (bonus.enabled) {
+      pointsGained = Number(bonus.discovery[String(card.tier)] ?? 0);
+      if (pointsGained > 0) await applyReward(userId, { points: pointsGained });
+    }
     if (!card.first_finder) {
       await supabaseAdmin
         .from("db_cards")
@@ -77,7 +114,14 @@ export async function drawDbCard(userId: string) {
     }
   }
 
-  await log(userId, "db_card", { card_no: card.card_no, tier: card.tier, isNew: !owned });
+  await log(userId, "db_card", {
+    card_no: card.card_no,
+    tier: card.tier,
+    isNew: !owned,
+    pointsGained,
+    fragmentsGained,
+    jigsawGained,
+  });
   return {
     card: {
       id: card.id,
@@ -89,8 +133,11 @@ export async function drawDbCard(userId: string) {
     },
     isNew: !owned,
     fragmentsGained,
+    jigsawGained,
+    pointsGained,
   };
 }
+
 
 async function randomMainCardNo(): Promise<number | null> {
   const { data } = await supabaseAdmin.from("cards").select("card_no").eq("active", true);
