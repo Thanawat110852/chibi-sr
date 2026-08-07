@@ -139,3 +139,35 @@ export const devDeleteDbCard = createServerFn({ method: "POST" })
     await g.devLog(context.userId, "db_card_delete", { id: data.id });
     return { ok: true };
   });
+
+/** UPDATE 7.5.5 — ตั้งค่าโบนัสค้นพบ / รางวัลการ์ดซ้ำ */
+export const devSetDbBonus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (data: {
+      enabled?: boolean;
+      dup_fragments?: number;
+      dup_jigsaw?: number;
+      discovery?: Record<string, number>;
+    }) => data,
+  )
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const r = await import("./royale.server");
+    await g.requireDeveloper(context.userId);
+    const next = await r.saveDbBonusSettings(data);
+    await g.devLog(context.userId, "db_bonus_settings", { ...data });
+    return next;
+  });
+
+export const devResetDbCollection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { userId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await g.requireDeveloper(context.userId);
+    await supabaseAdmin.from("user_db_cards").delete().eq("user_id", data.userId);
+    await g.devLog(context.userId, "db_collection_reset", { user: data.userId });
+    return { ok: true };
+  });
