@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useAction } from "@/hooks/useGame";
 import { getMail, readMail, claimMail, claimAllMail, deleteMail } from "@/lib/game.functions";
+import { answerTrade } from "@/lib/trade.functions";
 import { Button } from "@/components/ui/button";
+
 
 export const Route = createFileRoute("/_authenticated/mail")({
   head: () => ({
