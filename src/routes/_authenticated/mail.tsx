@@ -40,6 +40,8 @@ function Mail() {
     success: (r) => `รับรางวัลทั้งหมด ${r.count} ฉบับ`,
   });
   const remove = useAction(useServerFn(deleteMail), { success: () => "ลบจดหมายแล้ว" });
+  const answer = useAction(useServerFn(answerTrade), { success: (r) => r.text });
+
 
   const mails = data ?? [];
   const unread = mails.filter((m) => !m.read && !m.expired).length;
