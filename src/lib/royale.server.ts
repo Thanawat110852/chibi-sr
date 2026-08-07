@@ -263,7 +263,9 @@ export async function loadDbState(userId: string) {
     supabaseAdmin.from("profiles").select("sr_points").eq("id", userId).single(),
   ]);
   return {
+    bonus: await dbBonusSettings(),
     cards: cardsRes.data ?? [],
+
     owned: ownedRes.data ?? [],
     rates: ratesRes.data ?? [],
     history: pullsRes.data ?? [],
