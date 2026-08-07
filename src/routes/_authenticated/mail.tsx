@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAction } from "@/hooks/useGame";
 import { getMail, readMail, claimMail, claimAllMail, deleteMail } from "@/lib/game.functions";
 import { answerTrade } from "@/lib/trade.functions";
+import { TRADE_STATUS_LABEL } from "@/lib/game-data";
 import { Button } from "@/components/ui/button";
 
 
