@@ -11,10 +11,11 @@ import {
   getHistory,
   giftPoints,
   selectBackground,
+  setAppTheme,
   updateName,
   uploadAvatar,
 } from "@/lib/game.functions";
-import { BADGES, JIGSAW_PER_POINT, TOTAL_CARDS } from "@/lib/game-data";
+import { APP_THEMES, BADGES, JIGSAW_PER_POINT, TOTAL_CARDS } from "@/lib/game-data";
 import { devLogin } from "@/lib/dev.functions";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";

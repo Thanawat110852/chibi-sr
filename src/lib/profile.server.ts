@@ -244,3 +244,13 @@ export async function deleteBackground(key: string) {
   await supabaseAdmin.from("profiles").update({ background_key: "rainbow" }).eq("background_key", key);
   return { ok: true };
 }
+
+/** สีพื้นหลังของแอป — เลือกได้ 4 แบบ (ม่วงเดิม + พาสเทล 3 สี) บันทึกตามบัญชี */
+const APP_THEME_KEYS = ["classic", "pink", "mint", "blue"];
+
+export async function setAppTheme(userId: string, theme: string) {
+  if (!APP_THEME_KEYS.includes(theme)) throw new Error("ธีมไม่ถูกต้อง");
+  await supabaseAdmin.from("profiles").update({ app_theme: theme }).eq("id", userId);
+  await log(userId, "set_app_theme", { theme });
+  return { ok: true, theme };
+}

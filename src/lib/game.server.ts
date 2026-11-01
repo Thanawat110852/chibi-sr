@@ -754,3 +754,44 @@ export async function requireDeveloper(userId: string) {
 export function randomCode(prefix: string) {
   return `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
 }
+
+/** ===== Online Reward — ออนไลน์ครบทุก 4:20 นาที รับ 30 SR Point =====
+ * Backend ตรวจเวลาจริงจาก DB ป้องกันรับซ้ำ (atomic update เทียบเวลารอบล่าสุด)
+ */
+export async function claimOnlineReward(userId: string) {
+  await assertNotBanned(userId);
+  const now = new Date();
+  const p = await getProfileRaw(userId);
+  const decision = onlineRewardDecision(p.online_reward_at ?? null, now.getTime());
+
+  if (decision.action === "init") {
+    await supabaseAdmin
+      .from("profiles")
+      .update({ online_reward_at: now.toISOString() })
+      .eq("id", userId)
+      .is("online_reward_at", null);
+    return { awarded: false, points: 0, remaining: ONLINE_REWARD_INTERVAL };
+  }
+
+  if (decision.action === "wait") {
+    return { awarded: false, points: 0, remaining: decision.remainingSec };
+  }
+
+  // award — อัปเดตแบบ atomic: สำเร็จได้แค่ผู้เรียกเดียวต่อรอบ (กันหลายแท็บรับซ้ำ)
+  const { data: upd, error } = await supabaseAdmin
+    .from("profiles")
+    .update({
+      online_reward_at: now.toISOString(),
+      sr_points: p.sr_points + ONLINE_REWARD_POINTS,
+    })
+    .eq("id", userId)
+    .eq("online_reward_at", p.online_reward_at!)
+    .select("sr_points")
+    .maybeSingle();
+  if (error || !upd) {
+    // แท็บ/อุปกรณ์อื่นรับไปก่อนแล้ว — ซิงก์ตัวนับใหม่
+    return { awarded: false, points: 0, remaining: ONLINE_REWARD_INTERVAL };
+  }
+  await log(userId, "online_reward", { points: ONLINE_REWARD_POINTS });
+  return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
+}

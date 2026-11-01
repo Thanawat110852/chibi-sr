@@ -196,3 +196,15 @@ export const DB_DISCOVERY_BONUS_DEFAULT: Record<number, number> = {
 
 export const DB_DUP_FRAGMENTS_DEFAULT = 30;
 export const DB_DUP_JIGSAW_DEFAULT = 20;
+
+/** ===== สีพื้นหลังของแอป (บันทึกตามบัญชีผู้เล่น) ===== */
+export const APP_THEMES = [
+  { key: "classic", label: "ม่วงแฟนตาซี", swatch: "linear-gradient(135deg,#2a1a4d,#6d28d9)" },
+  { key: "pink", label: "พาสเทลชมพู", swatch: "linear-gradient(135deg,#fbd3e2,#fda4c4)" },
+  { key: "mint", label: "พาสเทลมินต์", swatch: "linear-gradient(135deg,#d2f5e5,#7fd8b0)" },
+  { key: "blue", label: "พาสเทลฟ้า", swatch: "linear-gradient(135deg,#d4e8fb,#8ec2f0)" },
+] as const;
+
+/** ===== Online Reward — ออนไลน์ครบทุก 4:20 นาที รับ 30 SR Point ===== */
+export const ONLINE_REWARD_INTERVAL = 260; // วินาที (4 นาที 20 วินาที)
+export const ONLINE_REWARD_POINTS = 30;

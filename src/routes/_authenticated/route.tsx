@@ -1,7 +1,9 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useGame } from "@/hooks/useGame";
+import { OnlineReward } from "@/components/OnlineReward";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -30,6 +32,12 @@ function Shell() {
   const qc = useQueryClient();
   const p = data?.profile;
 
+  const theme = p?.app_theme ?? "classic";
+  useEffect(() => {
+    document.documentElement.setAttribute("data-app-theme", theme);
+    return () => document.documentElement.removeAttribute("data-app-theme");
+  }, [theme]);
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -54,6 +62,7 @@ function Shell() {
             <span className="rounded-full bg-surface-2 px-2.5 py-1 text-msr">
               🎟️ {p ? p.free_opens + p.bonus_opens : 0}
             </span>
+            <OnlineReward />
             <Link to="/mail" className="relative rounded-full bg-surface-2 px-2 py-1">
               ✉️
               {(data?.unreadMail ?? 0) > 0 && (
