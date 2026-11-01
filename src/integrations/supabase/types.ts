@@ -552,6 +552,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          app_theme: string
           avatar_url: string | null
           background_key: string
           badges: string[]
@@ -572,12 +573,14 @@ export type Database = {
           lucky_tickets: number
           master_badge: boolean
           msr_tickets: number
+          online_reward_at: string | null
           sr_points: number
           title: string
           transfer_tickets: number
           tsr_tickets: number
         }
         Insert: {
+          app_theme?: string
           avatar_url?: string | null
           background_key?: string
           badges?: string[]
@@ -598,12 +601,14 @@ export type Database = {
           lucky_tickets?: number
           master_badge?: boolean
           msr_tickets?: number
+          online_reward_at?: string | null
           sr_points?: number
           title?: string
           transfer_tickets?: number
           tsr_tickets?: number
         }
         Update: {
+          app_theme?: string
           avatar_url?: string | null
           background_key?: string
           badges?: string[]
@@ -624,6 +629,7 @@ export type Database = {
           lucky_tickets?: number
           master_badge?: boolean
           msr_tickets?: number
+          online_reward_at?: string | null
           sr_points?: number
           title?: string
           transfer_tickets?: number
