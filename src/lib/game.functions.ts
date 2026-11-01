@@ -501,3 +501,20 @@ export const changeFriendId = createServerFn({ method: "POST" })
     await g.assertNotBanned(context.userId);
     return await pf.changeFriendId(context.userId);
   });
+
+/** ===== Online Reward — ออนไลน์ครบทุก 4:20 นาที รับ 30 SR Point (backend ตรวจกันรับซ้ำ) ===== */
+export const claimOnlineReward = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.claimOnlineReward(context.userId);
+  });
+
+/** ===== สีพื้นหลังของแอป — บันทึกตามบัญชีผู้เล่น ===== */
+export const setAppTheme = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { theme: string }) => data)
+  .handler(async ({ data, context }) => {
+    const pf = await import("./profile.server");
+    return await pf.setAppTheme(context.userId, data.theme);
+  });
