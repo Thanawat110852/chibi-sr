@@ -1,7 +1,9 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useGame } from "@/hooks/useGame";
+import { OnlineReward } from "@/components/OnlineReward";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
