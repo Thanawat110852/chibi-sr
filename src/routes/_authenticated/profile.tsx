@@ -52,6 +52,10 @@ function Profile() {
   const buyBg = useAction(useServerFn(buyBackground), { success: (r) => `ซื้อพื้นหลัง ${r.name} แล้ว!` });
   const avatar = useAction(useServerFn(uploadAvatar), { success: () => "เปลี่ยนรูปโปรไฟล์แล้ว" });
   const newFid = useAction(useServerFn(changeFriendId), { success: (r) => `Friend ID ใหม่: ${r.friendId}` });
+  const theme = useAction(useServerFn(setAppTheme), {
+    success: (r) => `เปลี่ยนสีพื้นหลังแอปเป็น ${APP_THEMES.find((t) => t.key === r.theme)?.label ?? r.theme} แล้ว`,
+    onDone: (r) => document.documentElement.setAttribute("data-app-theme", r.theme),
+  });
 
   const hFn = useServerFn(getHistory);
   const { data: history } = useQuery({ queryKey: ["history"], queryFn: () => hFn() });
@@ -119,6 +123,28 @@ function Profile() {
             แตะรูปเพื่อเปลี่ยนรูปโปรไฟล์ (เปลี่ยนได้ไม่จำกัดครั้ง)
           </p>
         )}
+      </section>
+
+      <section className="panel space-y-2 p-4">
+        <h2 className="text-sm font-bold">🌈 สีพื้นหลังของแอป</h2>
+        <p className="text-[11px] text-muted-foreground">เลือกสีธีมทั้งแอป — บันทึกตามบัญชีของคุณทันที</p>
+        <div className="grid grid-cols-4 gap-2">
+          {APP_THEMES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              disabled={theme.isPending || (p.app_theme ?? "classic") === t.key}
+              onClick={() => theme.mutate({ theme: t.key })}
+              className={`rounded-lg border-2 p-1 text-center ${
+                (p.app_theme ?? "classic") === t.key ? "border-gold" : "border-transparent"
+              }`}
+              aria-label={`ใช้สีพื้นหลัง ${t.label}`}
+            >
+              <span className="block h-10 w-full rounded-md" style={{ background: t.swatch }} />
+              <span className="mt-1 block truncate text-[10px] font-bold">{t.label}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="panel space-y-3 p-4">
