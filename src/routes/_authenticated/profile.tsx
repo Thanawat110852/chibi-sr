@@ -54,6 +54,7 @@ function Profile() {
   const newFid = useAction(useServerFn(changeFriendId), { success: (r) => `Friend ID ใหม่: ${r.friendId}` });
   const theme = useAction(useServerFn(setAppTheme), {
     success: (r) => `เปลี่ยนสีพื้นหลังแอปเป็น ${APP_THEMES.find((t) => t.key === r.theme)?.label ?? r.theme} แล้ว`,
+    onDone: (r) => document.documentElement.setAttribute("data-app-theme", r.theme),
   });
 
   const hFn = useServerFn(getHistory);
