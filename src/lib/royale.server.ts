@@ -8,7 +8,14 @@ import {
   DB_TIER_WEIGHT,
 } from "./game-data";
 
-export type RoyaleSettings = { enabled: boolean; price: number; dup_fragments: number };
+export type RoyaleSettings = {
+  enabled: boolean;
+  price: number;
+  dup_fragments: number;
+  daily_limit: number;
+  pity_threshold: number;
+  pity_enabled: boolean;
+};
 
 export async function royaleSettings(): Promise<RoyaleSettings> {
   const { data } = await supabaseAdmin
@@ -21,6 +28,9 @@ export async function royaleSettings(): Promise<RoyaleSettings> {
     enabled: v.enabled !== false,
     price: Number(v.price ?? 300),
     dup_fragments: Number(v.dup_fragments ?? 100),
+    daily_limit: Number(v.daily_limit ?? 50),
+    pity_threshold: Number(v.pity_threshold ?? 30),
+    pity_enabled: v.pity_enabled !== false,
   };
 }
 
@@ -161,20 +171,54 @@ function prizeReward(key: string): Reward | null {
   return null;
 }
 
+export type DbCardPrize = Awaited<ReturnType<typeof drawDbCard>>["card"] & {
+  isNew: boolean;
+  fragmentsGained: number;
+  jigsawGained: number;
+  pointsGained: number;
+};
+
+export type RoyaleQuotaInfo = {
+  used: number;
+  limit: number;
+  remaining: number;
+  pityCount: number;
+  pityThreshold: number;
+  pityEnabled: boolean;
+};
+
 export type RoyaleResult = {
   prizeKey: string;
   label: string;
   text: string;
-  dbCard?: Awaited<ReturnType<typeof drawDbCard>>["card"] & {
-    isNew: boolean;
-    fragmentsGained: number;
-    jigsawGained: number;
-    pointsGained: number;
-  };
+  dbCard?: DbCardPrize;
   mainCardNo?: number;
   spent: number;
+  /** UPDATE 8.0 — การ์ดการันตีที่ได้จากการสุ่มครบเกณฑ์ */
+  guaranteed?: DbCardPrize[];
+  quota: RoyaleQuotaInfo;
 };
 
+type Gate = {
+  ok: boolean;
+  used: number;
+  limit: number;
+  remaining: number;
+  pity_count: number;
+  pity_threshold: number;
+  pity_awards?: number;
+};
+
+function quotaInfo(settings: RoyaleSettings, gate: Gate): RoyaleQuotaInfo {
+  return {
+    used: gate.used,
+    limit: gate.limit,
+    remaining: gate.remaining,
+    pityCount: gate.pity_count,
+    pityThreshold: settings.pity_threshold,
+    pityEnabled: settings.pity_enabled,
+  };
+}
 
 /** Lucky Royale — สุ่มพิเศษลุ้นรับการ์ด Dimension Breaker */
 export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
@@ -183,16 +227,37 @@ export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
 
   const { data: p } = await supabaseAdmin
     .from("profiles")
-    .select("sr_points, display_name")
+    .select("display_name")
     .eq("id", userId)
     .single();
   if (!p) throw new Error("ไม่พบโปรไฟล์");
-  if (p.sr_points < settings.price) throw new Error(`ต้องมี ${settings.price} SR Point`);
 
-  await supabaseAdmin
-    .from("profiles")
-    .update({ sr_points: p.sr_points - settings.price })
-    .eq("id", userId);
+  // UPDATE 8.0 — ตรวจ/บันทึกโควตารายวัน + ตัวนับการันตี (อะตอมมิก กันนับซ้ำ)
+  const today = bkk().date;
+  const { data: gateData, error: gateErr } = await supabaseAdmin.rpc("royale_reserve", {
+    _user_id: userId,
+    _today: today,
+  });
+  if (gateErr || !gateData) throw new Error("ระบบโควตาไม่พร้อมใช้งาน ลองอีกครั้ง");
+  const gate = gateData as Gate;
+  if (!gate.ok) {
+    throw new Error(
+      `โควตาวันนี้ใช้ครบแล้ว (${gate.used}/${gate.limit} ครั้ง) รอรีเซ็ต 00:00 น. ตามเวลาไทย`,
+    );
+  }
+
+  const releaseQuota = () =>
+    supabaseAdmin.rpc("royale_release", { _user_id: userId, _today: today });
+
+  // หัก SR Point แบบอะตอมมิก — ถ้าแต้มไม่พอจะคืนโควตาและไม่นับเป็นครั้งที่สำเร็จ
+  const { data: left } = await supabaseAdmin.rpc("royale_spend", {
+    _user_id: userId,
+    _price: settings.price,
+  });
+  if (left === null) {
+    await releaseQuota();
+    throw new Error(`ต้องมี ${settings.price} SR Point`);
+  }
 
   const { data: rates } = await supabaseAdmin
     .from("lucky_royale_rates")
@@ -200,7 +265,11 @@ export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
     .eq("enabled", true)
     .order("sort_order");
   const rows = rates ?? [];
-  if (rows.length === 0) throw new Error("ยังไม่ได้ตั้งค่าอัตราของรางวัล");
+  if (rows.length === 0) {
+    await supabaseAdmin.rpc("royale_refund", { _user_id: userId, _amount: settings.price });
+    await releaseQuota();
+    throw new Error("ยังไม่ได้ตั้งค่าอัตราของรางวัล");
+  }
   const prize = weighted(rows);
 
   const result: RoyaleResult = {
@@ -208,45 +277,77 @@ export async function luckyRoyale(userId: string): Promise<RoyaleResult> {
     label: prize.label,
     text: prize.label,
     spent: settings.price,
+    quota: quotaInfo(settings, gate),
   };
 
-  if (prize.key === "db_card") {
-    const drawn = await drawDbCard(userId);
-    result.dbCard = {
-      ...drawn.card,
-      isNew: drawn.isNew,
-      fragmentsGained: drawn.fragmentsGained,
-      jigsawGained: drawn.jigsawGained,
-      pointsGained: drawn.pointsGained,
-    };
-    result.text = drawn.isNew
-      ? `🌌 DB-${drawn.card.tier} ${drawn.card.name}${drawn.pointsGained ? ` (+${drawn.pointsGained} SR Point)` : ""}`
-      : `🌌 การ์ดซ้ำ → +${drawn.fragmentsGained} Fragment +${drawn.jigsawGained} Jigsaw`;
+  try {
+    if (prize.key === "db_card") {
+      const drawn = await drawDbCard(userId);
+      result.dbCard = {
+        ...drawn.card,
+        isNew: drawn.isNew,
+        fragmentsGained: drawn.fragmentsGained,
+        jigsawGained: drawn.jigsawGained,
+        pointsGained: drawn.pointsGained,
+      };
+      result.text = drawn.isNew
+        ? `🌌 DB-${drawn.card.tier} ${drawn.card.name}${drawn.pointsGained ? ` (+${drawn.pointsGained} SR Point)` : ""}`
+        : `🌌 การ์ดซ้ำ → +${drawn.fragmentsGained} Fragment +${drawn.jigsawGained} Jigsaw`;
 
-  } else if (prize.key === "main_card") {
-    const cardNo = await randomMainCardNo();
-    if (cardNo) {
-      await applyReward(userId, { card_no: cardNo });
-      result.mainCardNo = cardNo;
-      result.text = `🎴 การ์ดหมายเลข ${cardNo}`;
+    } else if (prize.key === "main_card") {
+      const cardNo = await randomMainCardNo();
+      if (cardNo) {
+        await applyReward(userId, { card_no: cardNo });
+        result.mainCardNo = cardNo;
+        result.text = `🎴 การ์ดหมายเลข ${cardNo}`;
+      }
+    } else {
+      const reward = prizeReward(prize.key);
+      if (reward) {
+        await applyReward(userId, reward);
+        result.text = rewardText(reward);
+      }
     }
-  } else {
-    const reward = prizeReward(prize.key);
-    if (reward) {
-      await applyReward(userId, reward);
-      result.text = rewardText(reward);
+
+    // การันตี — สุ่มครบเกณฑ์ได้รับการ์ด DB 1 ใบแบบสุ่มเข้าคอลเลกชันจริง
+    if ((gate.pity_awards ?? 0) > 0) {
+      result.guaranteed = [];
+      for (let i = 0; i < (gate.pity_awards ?? 0); i++) {
+        const drawn = await drawDbCard(userId);
+        result.guaranteed.push({
+          ...drawn.card,
+          isNew: drawn.isNew,
+          fragmentsGained: drawn.fragmentsGained,
+          jigsawGained: drawn.jigsawGained,
+          pointsGained: drawn.pointsGained,
+        });
+        result.text += ` 🎖️ การันตี! DB-${drawn.card.tier} ${drawn.card.name}`;
+      }
     }
+
+    await supabaseAdmin.from("lucky_royale_pulls").insert({
+      user_id: userId,
+      display_name: p.display_name,
+      prize_key: prize.key,
+      prize_text: result.text,
+      detail: {
+        date: today,
+        guaranteed: (result.guaranteed ?? []).map((g) => g.card_no),
+        pity_count: gate.pity_count,
+      } as never,
+    });
+    await log(userId, "lucky_royale", {
+      prize: prize.key,
+      text: result.text,
+      guaranteed: (result.guaranteed ?? []).length,
+    });
+    return result;
+  } catch (err) {
+    // สุ่มล้มเหลว — คืนแต้มและโควตา ไม่นับเป็นครั้งที่สุ่มสำเร็จ
+    await supabaseAdmin.rpc("royale_refund", { _user_id: userId, _amount: settings.price });
+    await releaseQuota();
+    throw err;
   }
-
-  await supabaseAdmin.from("lucky_royale_pulls").insert({
-    user_id: userId,
-    display_name: p.display_name,
-    prize_key: prize.key,
-    prize_text: result.text,
-    detail: { date: bkk().date } as never,
-  });
-  await log(userId, "lucky_royale", { prize: prize.key, text: result.text });
-  return result;
 }
 
 export async function loadDbState(userId: string) {
@@ -262,6 +363,16 @@ export async function loadDbState(userId: string) {
       .limit(30),
     supabaseAdmin.from("profiles").select("sr_points").eq("id", userId).single(),
   ]);
+
+  const settings = await royaleSettings();
+  const { data: quotaRow } = await supabaseAdmin
+    .from("royale_quota")
+    .select("quota_date, pulls_today, pity_count")
+    .eq("user_id", userId)
+    .maybeSingle();
+  const today = bkk().date;
+  const usedToday = quotaRow && quotaRow.quota_date === today ? quotaRow.pulls_today : 0;
+
   return {
     bonus: await dbBonusSettings(),
     cards: cardsRes.data ?? [],
@@ -270,6 +381,14 @@ export async function loadDbState(userId: string) {
     rates: ratesRes.data ?? [],
     history: pullsRes.data ?? [],
     srPoints: profRes.data?.sr_points ?? 0,
-    settings: await royaleSettings(),
+    settings,
+    quota: {
+      used: usedToday,
+      limit: settings.daily_limit,
+      remaining: Math.max(settings.daily_limit - usedToday, 0),
+      pityCount: quotaRow?.pity_count ?? 0,
+      pityThreshold: settings.pity_threshold,
+      pityEnabled: settings.pity_enabled,
+    },
   };
 }

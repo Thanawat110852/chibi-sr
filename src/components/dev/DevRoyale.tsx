@@ -27,6 +27,8 @@ export function DevRoyale() {
   const delCard = useAction(useServerFn(devDeleteDbCard), { success: () => "ลบการ์ด DB แล้ว" });
 
   const [price, setPrice] = useState<number | null>(null);
+  const [dailyLimit, setDailyLimit] = useState<number | null>(null);
+  const [pityThreshold, setPityThreshold] = useState<number | null>(null);
   const [newRate, setNewRate] = useState({ key: "", label: "", weight: 5 });
   const [newCard, setNewCard] = useState({ card_no: 101, name: "", tier: 1, anime: "" });
   const [tier, setTier] = useState(1);
@@ -46,6 +48,51 @@ export function DevRoyale() {
           value={price ?? data.settings.price}
           onChange={(e) => setPrice(Number(e.target.value))}
         />
+      </div>
+
+      <div className="flex items-center gap-2 text-xs">
+        <span className="flex-1">โควตาสุ่มสูงสุดต่อวัน (ครั้ง)</span>
+        <Input
+          type="number"
+          className="h-8 w-24"
+          value={dailyLimit ?? data.settings.daily_limit}
+          onChange={(e) => setDailyLimit(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="flex items-center gap-2 text-xs">
+        <span className="flex-1">จำนวนสุ่มเพื่อรับการันตี (ครั้ง)</span>
+        <Input
+          type="number"
+          className="h-8 w-24"
+          value={pityThreshold ?? data.settings.pity_threshold}
+          onChange={(e) => setPityThreshold(Number(e.target.value))}
+        />
+      </div>
+
+      <div className="flex items-center gap-2 text-xs">
+        <span className="flex-1">
+          การันตีการ์ด DB ทุก {data.settings.pity_threshold} ครั้ง
+        </span>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            setSettings.mutate({
+              price: price ?? data.settings.price,
+              enabled: data.settings.enabled,
+              dup_fragments: data.settings.dup_fragments,
+              daily_limit: dailyLimit ?? data.settings.daily_limit,
+              pity_threshold: pityThreshold ?? data.settings.pity_threshold,
+              pity_enabled: !data.settings.pity_enabled,
+            })
+          }
+        >
+          {data.settings.pity_enabled ? "เปิด" : "ปิด"}
+        </Button>
+      </div>
+
+      <div className="flex items-center gap-2 text-xs">
         <Button
           size="sm"
           onClick={() =>
@@ -53,6 +100,9 @@ export function DevRoyale() {
               price: price ?? data.settings.price,
               enabled: data.settings.enabled,
               dup_fragments: data.settings.dup_fragments,
+              daily_limit: dailyLimit ?? data.settings.daily_limit,
+              pity_threshold: pityThreshold ?? data.settings.pity_threshold,
+              pity_enabled: data.settings.pity_enabled,
             })
           }
         >
@@ -66,6 +116,9 @@ export function DevRoyale() {
               price: price ?? data.settings.price,
               enabled: !data.settings.enabled,
               dup_fragments: data.settings.dup_fragments,
+              daily_limit: dailyLimit ?? data.settings.daily_limit,
+              pity_threshold: pityThreshold ?? data.settings.pity_threshold,
+              pity_enabled: data.settings.pity_enabled,
             })
           }
         >

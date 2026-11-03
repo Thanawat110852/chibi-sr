@@ -703,6 +703,30 @@ export type Database = {
         }
         Relationships: []
       }
+      royale_quota: {
+        Row: {
+          pity_count: number
+          pulls_today: number
+          quota_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          pity_count?: number
+          pulls_today?: number
+          quota_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          pity_count?: number
+          pulls_today?: number
+          quota_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shop_items: {
         Row: {
           code: string
@@ -1026,6 +1050,22 @@ export type Database = {
         Returns: boolean
       }
       revert_trade: { Args: { _trade_id: string }; Returns: Json }
+      royale_refund: {
+        Args: { _amount: number; _user_id: string }
+        Returns: undefined
+      }
+      royale_release: {
+        Args: { _today: string; _user_id: string }
+        Returns: undefined
+      }
+      royale_reserve: {
+        Args: { _today: string; _user_id: string }
+        Returns: Json
+      }
+      royale_spend: {
+        Args: { _price: number; _user_id: string }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "developer"

@@ -8,6 +8,20 @@
       "when": 1793542352571,
       "tag": "0000_app_theme_and_online_reward",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793667744721,
+      "tag": "0001_create_royale_quota_and_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793667775015,
+      "tag": "0002_create_royale_spend_helpers",
+      "breakpoints": true
     }
   ]
 }

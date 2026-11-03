@@ -45,7 +45,16 @@ export const devRoyaleOverview = createServerFn({ method: "GET" })
 
 export const devSetRoyaleSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { price: number; enabled: boolean; dup_fragments: number }) => data)
+  .inputValidator(
+    (data: {
+      price: number;
+      enabled: boolean;
+      dup_fragments: number;
+      daily_limit: number;
+      pity_threshold: number;
+      pity_enabled: boolean;
+    }) => data,
+  )
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
