@@ -274,12 +274,12 @@ export async function claimSeasonReward(userId: string, track: "free" | "special
       }
     } else {
       const g = await import("./game.server");
-      await g.applyReward(userId, {
-        points: type === "points" ? amount : undefined,
-        jigsaw: type === "jigsaw" ? amount : undefined,
-        fragments: type === "fragments" ? amount : undefined,
-        opens: type === "opens" ? amount : undefined,
-      });
+      const rewardObj: Record<string, number> = {};
+      if (type === "points") rewardObj.points = amount;
+      if (type === "jigsaw") rewardObj.jigsaw = amount;
+      if (type === "fragments") rewardObj.fragments = amount;
+      if (type === "opens") rewardObj.opens = amount;
+      await g.applyReward(userId, rewardObj as never);
       rewardText = `${REWARD_TYPE_LABEL[type]} × ${amount}`;
     }
   }
