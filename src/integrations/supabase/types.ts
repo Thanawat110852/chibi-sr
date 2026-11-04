@@ -727,6 +727,121 @@ export type Database = {
         }
         Relationships: []
       }
+      season_limited_cards: {
+        Row: {
+          card_name: string
+          character_name: string
+          created_at: string
+          description: string
+          hologram_style: string
+          id: string
+          image_url: string
+          season_id: string
+          slot: number
+        }
+        Insert: {
+          card_name?: string
+          character_name?: string
+          created_at?: string
+          description?: string
+          hologram_style?: string
+          id?: string
+          image_url?: string
+          season_id: string
+          slot: number
+        }
+        Update: {
+          card_name?: string
+          character_name?: string
+          created_at?: string
+          description?: string
+          hologram_style?: string
+          id?: string
+          image_url?: string
+          season_id?: string
+          slot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_limited_cards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_pass_rewards: {
+        Row: {
+          created_at: string
+          id: string
+          reward_amount: number
+          reward_type: string
+          season_id: string
+          tier: number
+          track: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reward_amount?: number
+          reward_type?: string
+          season_id: string
+          tier: number
+          track: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reward_amount?: number
+          reward_type?: string
+          season_id?: string
+          tier?: number
+          track?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_pass_rewards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seasons: {
+        Row: {
+          created_at: string
+          description: string
+          ends_at: string
+          id: string
+          name: string
+          pass_price: number
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          ends_at: string
+          id?: string
+          name: string
+          pass_price?: number
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          ends_at?: string
+          id?: string
+          name?: string
+          pass_price?: number
+          starts_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       shop_items: {
         Row: {
           code: string
@@ -975,6 +1090,120 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_season_cards: {
+        Row: {
+          card_id: string
+          claimed_at: string
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          claimed_at?: string
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          claimed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_season_cards_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "season_limited_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_season_claims: {
+        Row: {
+          claimed_at: string
+          season_id: string
+          tier: number
+          track: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          season_id: string
+          tier: number
+          track: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          season_id?: string
+          tier?: number
+          track?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_season_claims_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_season_mission_claims: {
+        Row: {
+          claimed_at: string
+          mission_date: string
+          mission_key: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          mission_date: string
+          mission_key: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          mission_date?: string
+          mission_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_season_progress: {
+        Row: {
+          exp: number
+          has_special_pass: boolean
+          purchased_at: string | null
+          season_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          exp?: number
+          has_special_pass?: boolean
+          purchased_at?: string | null
+          season_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          exp?: number
+          has_special_pass?: boolean
+          purchased_at?: string | null
+          season_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_season_progress_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
