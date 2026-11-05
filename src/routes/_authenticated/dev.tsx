@@ -24,6 +24,7 @@ import {
 } from "@/components/dev/DevOps";
 import { DevProfileCustomization } from "@/components/dev/DevProfileCustomization";
 import { DevRoyale, DevCardDrops } from "@/components/dev/DevRoyale";
+import { DevSeason } from "@/components/dev/DevSeason";
 import { DevTrading } from "@/components/dev/DevTrading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

@@ -21,6 +21,7 @@ import { Route as AuthenticatedOpenRouteImport } from './routes/_authenticated/o
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedRankingRouteImport } from './routes/_authenticated/ranking'
 import { Route as AuthenticatedRedeemRouteImport } from './routes/_authenticated/redeem'
+import { Route as AuthenticatedSeasonPassRouteImport } from './routes/_authenticated/season-pass'
 import { Route as AuthenticatedShopRouteImport } from './routes/_authenticated/shop'
 import { Route as AuthenticatedTradeRouteImport } from './routes/_authenticated/trade'
 
@@ -83,6 +84,11 @@ const AuthenticatedRedeemRoute = AuthenticatedRedeemRouteImport.update({
   path: '/redeem',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSeasonPassRoute = AuthenticatedSeasonPassRouteImport.update({
+  id: '/season-pass',
+  path: '/season-pass',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedShopRoute = AuthenticatedShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/redeem': typeof AuthenticatedRedeemRoute
+  '/season-pass': typeof AuthenticatedSeasonPassRoute
   '/shop': typeof AuthenticatedShopRoute
   '/trade': typeof AuthenticatedTradeRoute
 }
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/ranking': typeof AuthenticatedRankingRoute
   '/redeem': typeof AuthenticatedRedeemRoute
+  '/season-pass': typeof AuthenticatedSeasonPassRoute
   '/shop': typeof AuthenticatedShopRoute
   '/trade': typeof AuthenticatedTradeRoute
 }
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/ranking': typeof AuthenticatedRankingRoute
   '/_authenticated/redeem': typeof AuthenticatedRedeemRoute
+  '/_authenticated/season-pass': typeof AuthenticatedSeasonPassRoute
   '/_authenticated/shop': typeof AuthenticatedShopRoute
   '/_authenticated/trade': typeof AuthenticatedTradeRoute
 }
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/ranking'
     | '/redeem'
+    | '/season-pass'
     | '/shop'
     | '/trade'
   fileRoutesByTo: FileRoutesByTo
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/ranking'
     | '/redeem'
+    | '/season-pass'
     | '/shop'
     | '/trade'
   id:
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/ranking'
     | '/_authenticated/redeem'
+    | '/_authenticated/season-pass'
     | '/_authenticated/shop'
     | '/_authenticated/trade'
   fileRoutesById: FileRoutesById
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRedeemRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/season-pass': {
+      id: '/_authenticated/season-pass'
+      path: '/season-pass'
+      fullPath: '/season-pass'
+      preLoaderRoute: typeof AuthenticatedSeasonPassRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/shop': {
       id: '/_authenticated/shop'
       path: '/shop'
@@ -309,6 +328,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedRankingRoute: typeof AuthenticatedRankingRoute
   AuthenticatedRedeemRoute: typeof AuthenticatedRedeemRoute
+  AuthenticatedSeasonPassRoute: typeof AuthenticatedSeasonPassRoute
   AuthenticatedShopRoute: typeof AuthenticatedShopRoute
   AuthenticatedTradeRoute: typeof AuthenticatedTradeRoute
 }
@@ -324,6 +344,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedRankingRoute: AuthenticatedRankingRoute,
   AuthenticatedRedeemRoute: AuthenticatedRedeemRoute,
+  AuthenticatedSeasonPassRoute: AuthenticatedSeasonPassRoute,
   AuthenticatedShopRoute: AuthenticatedShopRoute,
   AuthenticatedTradeRoute: AuthenticatedTradeRoute,
 }
