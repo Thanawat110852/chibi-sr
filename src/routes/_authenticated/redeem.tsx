@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/redeem")({
       { name: "description", content: "ใช้โค้ดกิจกรรมและโอน SR Point ให้เพื่อนด้วย Transfer Card" },
       { property: "og:title", content: "โค้ด & โอนคะแนน" },
       { property: "og:description", content: "ใช้โค้ดรับรางวัลและโอน SR Point" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Redeem,

@@ -36,6 +36,8 @@ export const Route = createFileRoute("/_authenticated/dev")({
       { name: "description", content: "จัดการอัตราการ์ด ร้านค้า โค้ด จดหมาย และผู้เล่น" },
       { property: "og:title", content: "แผงผู้พัฒนา" },
       { property: "og:description", content: "เครื่องมือจัดการระบบเกมสำหรับผู้พัฒนา" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -69,6 +71,7 @@ function Dev() {
       <DevPlayerManager />
       <DevMailTools />
       <DevProfileCustomization />
+      <DevSeason />
       <DevTrading />
       <DevRoyale />
       <DevCardDrops cards={data.cards} />

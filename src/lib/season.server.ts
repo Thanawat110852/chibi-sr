@@ -146,6 +146,44 @@ export async function seasonSummary(userId: string) {
   };
 }
 
+/** รายการ SSR Limited ที่ผู้เล่นได้รับจากทุกซีซัน */
+export async function ownedLimitedCardsForUser(userId: string) {
+  const { data: ownedRows, error: ownedError } = await supabaseAdmin
+    .from("user_season_cards")
+    .select("card_id, claimed_at")
+    .eq("user_id", userId)
+    .order("claimed_at", { ascending: false });
+  if (ownedError) throw ownedError;
+
+  const owned = ownedRows ?? [];
+  const cardIds = [...new Set(owned.map((row) => row.card_id))];
+  if (cardIds.length === 0) return [];
+
+  const { data: cards, error: cardsError } = await supabaseAdmin
+    .from("season_limited_cards")
+    .select("id, season_id, slot, card_name, character_name, description, image_url, hologram_style")
+    .in("id", cardIds)
+    .order("slot");
+  if (cardsError) throw cardsError;
+
+  const seasonIds = [...new Set((cards ?? []).map((card) => card.season_id))];
+  const { data: seasons, error: seasonsError } = await supabaseAdmin
+    .from("seasons")
+    .select("id, name")
+    .in("id", seasonIds);
+  if (seasonsError) throw seasonsError;
+
+  const claimedAtByCard = new Map(owned.map((row) => [row.card_id, row.claimed_at]));
+  const seasonNameById = new Map((seasons ?? []).map((season) => [season.id, season.name]));
+  return (cards ?? [])
+    .map((card) => ({
+      ...card,
+      claimed_at: claimedAtByCard.get(card.id) ?? null,
+      season_name: seasonNameById.get(card.season_id) ?? "Season Pass",
+    }))
+    .sort((a, b) => (b.claimed_at ?? "").localeCompare(a.claimed_at ?? ""));
+}
+
 /* ---------- หน้า Season Pass ของผู้เล่น ---------- */
 export async function seasonPageState(userId: string) {
   const season = await resolveSeason();

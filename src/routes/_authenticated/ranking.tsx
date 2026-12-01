@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_authenticated/ranking")({
       { name: "description", content: "จัดอันดับผู้เล่นตามจำนวนการ์ด การ์ด MSR และ SR Point" },
       { property: "og:title", content: "อันดับนักสะสม" },
       { property: "og:description", content: "ตารางอันดับผู้สะสมการ์ดจิบิ" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Ranking,

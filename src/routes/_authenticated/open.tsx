@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/open")({
       { name: "description", content: "สุ่มเปิดการ์ดจิบิใหม่ ลุ้นระดับ MSR ในตำนาน" },
       { property: "og:title", content: "เปิดการ์ด — SR Card Collection" },
       { property: "og:description", content: "สุ่มเปิดการ์ดจิบิ ลุ้น MSR" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Open,

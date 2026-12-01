@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_authenticated/missions")({
       { name: "description", content: "ภารกิจสะสมการ์ด 15/27/40/50/80 ใบ พร้อมรางวัลพิเศษ" },
       { property: "og:title", content: "ภารกิจสะสม" },
       { property: "og:description", content: "ทำภารกิจสะสมการ์ดเพื่อรับสิทธิ์เปิดฟรีและ MSR Pack" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Missions,

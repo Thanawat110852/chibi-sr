@@ -23,6 +23,13 @@ export const getSummary = createServerFn({ method: "GET" })
     return await s.seasonSummary(context.userId);
   });
 
+export const getOwnedLimitedCards = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const s = await import("./season.server");
+    return await s.ownedLimitedCardsForUser(context.userId);
+  });
+
 export const buySpecialPass = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

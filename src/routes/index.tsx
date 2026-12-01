@@ -20,6 +20,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "เกมสะสมการ์ดจิบิ 80 ใบ ระบบกาชา Fragment ภารกิจ และอันดับนักสะสม",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,

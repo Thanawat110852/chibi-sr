@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useGame } from "@/hooks/useGame";
 import { RARITY_STYLE, TOTAL_CARDS, type Rarity, RARITIES } from "@/lib/game-data";
+import { getSummary } from "@/lib/season.functions";
+import { SEASON_EXP_PER_TIER, SEASON_TIER_COUNT } from "@/lib/season-data";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -9,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/home")({
       { name: "description", content: "ภาพรวมคลังการ์ด SR Point และสิทธิ์เปิดการ์ดของคุณ" },
       { property: "og:title", content: "หน้าหลัก — SR Card Collection" },
       { property: "og:description", content: "ภาพรวมคลังการ์ดและความคืบหน้าการสะสม" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Home,
@@ -16,6 +22,11 @@ export const Route = createFileRoute("/_authenticated/home")({
 
 function Home() {
   const { data, isLoading } = useGame();
+  const summaryFn = useServerFn(getSummary);
+  const { data: seasonSummary } = useQuery({
+    queryKey: ["seasonSummary"],
+    queryFn: () => summaryFn(),
+  });
   if (isLoading || !data) return <p className="py-20 text-center text-muted-foreground">กำลังโหลด…</p>;
 
   const p = data.profile;
@@ -66,6 +77,26 @@ function Home() {
           ))}
         </div>
       </section>
+
+      <Link
+        to="/season-pass"
+        className="panel flex items-center gap-3 border border-gold/30 bg-gold/5 p-4 transition-colors hover:border-gold/60"
+      >
+        <span className="text-3xl" aria-hidden="true">🎟️</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-extrabold text-gold">SEASON PASS</span>
+          <span className="block truncate text-[11px] text-muted-foreground">
+            {seasonSummary?.active
+              ? `${seasonSummary.name} · ขั้น ${Math.min(SEASON_TIER_COUNT, Math.floor(seasonSummary.exp / SEASON_EXP_PER_TIER))}/${SEASON_TIER_COUNT}`
+              : "ดูซีซันและรางวัลที่มี"}
+          </span>
+        </span>
+        <span className="shrink-0 text-[11px] font-bold text-gold">
+          {seasonSummary?.active && seasonSummary.claimable > 0
+            ? `รับได้ ${seasonSummary.claimable}`
+            : "เข้าสู่ซีซัน →"}
+        </span>
+      </Link>
 
       <div className="grid grid-cols-2 gap-3">
         <Link
