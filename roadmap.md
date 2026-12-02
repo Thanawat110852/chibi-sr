@@ -1,6 +1,6 @@
-# Season Pass integration
-- [ ] Add a Season Pass entry with progress summary to Home.
-- [ ] Mount the Season Pass developer controls in `/dev`.
-- [ ] Add an owned Limited cards tab to the collection.
-- [ ] Complete route metadata for pages touched or checked.
-- [ ] Verify the build and user-facing navigation.
+# ระบบเพชรและตู้สุ่มพรีเมี่ยม
+- [ ] เพิ่มเพชรในกระเป๋าและแสดงยอดผู้เล่น
+- [ ] เชื่อมโอกาสดรอปเพชร 0.5% จาก Dimension Breaker โดยคงระบบเดิม
+- [ ] เพิ่มการรับเพชรจากรางวัล Season Pass
+- [ ] สร้างตู้สุ่มพรีเมี่ยมพร้อมรางวัลและการหักเพชรอย่างปลอดภัย
+- [ ] ตรวจสอบการทำงานและข้อมูลหน้าที่เกี่ยวข้อง
