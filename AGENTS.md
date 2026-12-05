@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep premium-gacha draws in authenticated server functions and settle currency/rewards through database transactions, so client input cannot mint or spend currency.
+- Settle Summoning Emblem purchases and claims through authenticated server functions and transactional database RPCs; keep choice generation and card selection validation server-side.
