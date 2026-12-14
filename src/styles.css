@@ -162,8 +162,8 @@
 @utility panel {
   background: linear-gradient(
     160deg,
-    color-mix(in oklab, var(--surface) 92%, transparent),
-    color-mix(in oklab, var(--surface-2) 78%, transparent)
+    color-mix(in oklab, var(--surface) 15%, transparent),
+    color-mix(in oklab, var(--surface-2) 15%, transparent)
   );
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
