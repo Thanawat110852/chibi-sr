@@ -1,0 +1,12 @@
+  body {
+    background-color: var(--color-background);
+    background-image:
+      linear-gradient(rgba(18, 10, 28, 0.78), rgba(18, 10, 28, 0.88)),
+      url("https://i.postimg.cc/1t7wr4PW/received-2216968049028647.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
