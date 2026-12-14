@@ -96,14 +96,19 @@
   * {
     border-color: var(--color-border);
   }
-  body {
+    body {
     background-color: var(--color-background);
     background-image:
-      radial-gradient(circle at 12% 8%, oklch(0.4 0.15 305 / 0.35), transparent 45%),
-      radial-gradient(circle at 88% 92%, oklch(0.45 0.12 88 / 0.18), transparent 42%);
+      linear-gradient(rgba(18, 10, 28, 0.78), rgba(18, 10, 28, 0.88)),
+      url("https://i.postimg.cc/1t7wr4PW/received-2216968049028647.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
     background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    }
+  
     
   }
   h1,
