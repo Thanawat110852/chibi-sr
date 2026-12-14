@@ -99,7 +99,7 @@
     body {
     background-color: var(--color-background);
     background-image:
-            linear-gradient(rgba(18, 10, 28, 0.15), rgba(18, 10, 28, 0.20)),
+            linear-gradient(rgba(18, 10, 28, 0.15), rgba(18, 10, 28, 0.40)),
       url("https://i.postimg.cc/ZYDmNNBP/da8af57be25f0d286cdac0bcef26f184.gif");
     background-size: cover;
     background-position: center;
