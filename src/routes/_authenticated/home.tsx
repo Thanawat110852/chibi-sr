@@ -64,7 +64,7 @@ function Home() {
 
         <div className="mt-4 grid grid-cols-4 gap-2 text-center text-[11px]">
           {[
-            ["⭐", p.sr_points, "SR Point"],
+            [<img key="sr" src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="mx-auto h-5 w-5 object-contain" alt="SR" />, p.sr_points, "SR Point"],
             ["🧩", p.fragments, "Fragment"],
             ["🎟️", p.free_opens + p.bonus_opens, "สิทธิ์เปิด"],
             ["🎁", p.msr_tickets, "MSR Pack"],
