@@ -52,9 +52,9 @@ function Shell() {
           <Link to="/home" className="gold-text text-sm font-extrabold tracking-wide">
             SR CARD
           </Link>
-          <div className="ml-auto flex items-center gap-2 text-[11px] font-semibold">
+          <div className="ml-auto flex items-center gap-2 gap-2[11px] font-semibold">
                         <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-3 px-2.5 text-gold">
-              <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w- w-3.5>
+              <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5>
               {p?.sr_points ?? 0}
             </span>
                                     <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-ssr">
