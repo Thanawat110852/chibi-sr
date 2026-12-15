@@ -108,7 +108,7 @@ function Dimension() {
           }
           onClick={() => spin.mutate(undefined as never)}
         >
-          หมุน Lucky Royale ({price} ⭐)
+          <span className="inline-flex items-center gap-1">หมุน Lucky Royale ({price} <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-4 w-4 object-contain" alt="SR" />)</span>
         </Button>
                 <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
           คงเหลือ <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3 w-3 object-contain" alt="SR" /> {data.srPoints}
