@@ -73,8 +73,6 @@ function Shop() {
       </div>
 
       <section className="panel flex items-center gap-3 p-4">
-        
-      <section className="panel flex items-center gap-3 p-4">
         <div className="text-3xl">🧩</div>
         <div className="flex-1">
           <h2 className="font-bold">รับ Jigsaw ฟรีรายวัน</h2>
