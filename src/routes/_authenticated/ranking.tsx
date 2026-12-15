@@ -40,7 +40,7 @@ function Ranking() {
           <div className="text-right text-[11px]">
             <p className="font-bold">{p.cards}/80 ใบ</p>
             <p className="text-muted-foreground">
-              MSR {p.msr} · ⭐ {p.sr_points}
+                         MSR {p.msr} · <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="inline-block h-3 w-3 object-contain align-middle" alt="SR" /> {p.sr_points}
             </p>
           </div>
         </div>
