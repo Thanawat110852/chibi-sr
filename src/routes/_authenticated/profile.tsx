@@ -105,12 +105,12 @@ function Profile() {
           Friend ID: {p.friend_id ?? "—"}
         </p>
         <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
-          {[
+                    {[
             [<img key="sr" src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="mx-auto h-5 w-5 object-contain" alt="SR" />, p.sr_points, "SR Point"],
-            ["🧩", p.fragments, "Fragment"],
-            ["🧩", p.jigsaw, "Jigsaw"],
+            [<img key="fg" src="https://i.postimg.cc/c1mKHb51/file-0000000009708211bae867c48c739ac8.png" className="mx-auto h-5 w-5 object-contain" alt="Fragment" />, p.fragments, "Fragment"],
+            [<img key="jg" src="https://i.postimg.cc/NG4yMzPB/file-00000000a694821183c56263edef445b.png" className="mx-auto h-5 w-5 object-contain" alt="Jigsaw" />, p.jigsaw, "Jigsaw"],
             ["🗂️", p.unique, "การ์ด"],
-          ].map(([i, v, l]) => (
+          ].map(([i, v, l]) => (            
             <div key={String(l)} className="rounded-lg bg-white/55 py-2">
               <p className="text-base">{i}</p>
               <p className="font-bold">{String(v)}</p>
