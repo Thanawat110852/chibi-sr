@@ -134,7 +134,7 @@ function Shop() {
               }
               className="font-bold"
             >
-              ⭐ {price}
+              <span className="inline-flex items-center gap-1"><img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> {price}</span>
             </Button>
           </div>
         );
