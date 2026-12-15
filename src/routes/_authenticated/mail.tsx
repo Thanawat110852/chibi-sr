@@ -109,7 +109,7 @@ function Mail() {
                     disabled={answer.isPending}
                     onClick={() => answer.mutate({ tradeId: m.trade!.id, accept: true })}
                   >
-                    ✅ ตกลงซื้อ ({m.trade.price} ⭐)
+                    <span className="inline-flex items-center gap-1">✅ ตกลงซื้อ ({m.trade.price} <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" />)</span>
                   </Button>
                   <Button
                     size="sm"
