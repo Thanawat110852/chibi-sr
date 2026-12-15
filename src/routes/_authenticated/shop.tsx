@@ -64,12 +64,15 @@ function Shop() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
+            <div className="flex items-end justify-between">
         <h1 className="text-xl font-extrabold">ร้านค้า SR Point</h1>
-                <p className="inline-flex items-center gap-1 text-sm font-bold text-gold">
+        <p className="inline-flex items-center gap-1 text-sm font-bold text-gold">
           <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-4 w-4 object-contain" alt="SR" />
           {data.profile.sr_points}
         </p>
+      </div>
+
+      <section className="panel flex items-center gap-3 p-4">
         
       <section className="panel flex items-center gap-3 p-4">
         <div className="text-3xl">🧩</div>
