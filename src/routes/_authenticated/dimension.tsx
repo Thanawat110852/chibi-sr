@@ -110,8 +110,10 @@ function Dimension() {
         >
           หมุน Lucky Royale ({price} ⭐)
         </Button>
-        <p className="mt-1 text-[11px] text-muted-foreground">คงเหลือ ⭐ {data.srPoints}</p>
-
+                <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+          คงเหลือ <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3 w-3 object-contain" alt="SR" /> {data.srPoints}
+        </p>
+        
         <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
           {data.rates.map((r) => (
             <div key={r.key} className="flex justify-between rounded-lg bg-background/50 px-2 py-1.5">
