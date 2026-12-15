@@ -102,7 +102,7 @@ function Trade() {
           {data.incoming.map((t) => (
             <div key={t.id} className="rounded-lg bg-background/40 p-2 text-[11px]">
               <p className="font-bold">
-                {t.card_name} · {t.rarity} · {t.price} ⭐
+                <span className="inline-flex items-center gap-1">{t.card_name} · {t.rarity} · {t.price} <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3 w-3 object-contain" alt="SR" /></span>
               </p>
               <p className="text-muted-foreground">
                 ผู้ขาย {t.seller_name} (ID {t.seller_friend_id ?? "—"}) · {timeLeft(t.expires_at)}
