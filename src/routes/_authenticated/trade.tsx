@@ -165,7 +165,7 @@ function Trade() {
                   <div className="bg-surface/90 px-2 py-1.5">
                     <p className="truncate text-[11px] font-semibold">{c.name}</p>
                     <p className="text-[10px] text-muted-foreground">
-                      {can ? `ขายได้ ${c.sellable} ใบ · ${c.price} ⭐` : c.locked > 0 ? "🔒 ถูกล็อก" : "ขายไม่ได้"}
+                      {can ? <span className="inline-flex items-center gap-1">ขายได้ {c.sellable} ใบ · {c.price} <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-2.5 w-2.5 object-contain" alt="SR" /></span> : c.locked > 0 ? "🔒 ถูกล็อก" : "ขายไม่ได้"}
                     </p>
                   </div>
                 </button>
