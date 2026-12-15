@@ -53,8 +53,9 @@ function Shell() {
             SR CARD
           </Link>
           <div className="ml-auto flex items-center gap-2 text-[11px] font-semibold">
-            <span className="rounded-full bg-surface-2 px-2.5 py-1 text-gold">
-              ⭐ {p?.sr_points ?? 0}
+                        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-gold">
+              <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" />
+              {p?.sr_points ?? 0}
             </span>
             <span className="rounded-full bg-surface-2 px-2.5 py-1 text-ssr">
               🧩 {p?.fragments ?? 0}
