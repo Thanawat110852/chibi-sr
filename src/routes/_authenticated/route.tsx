@@ -62,7 +62,8 @@ function Shell() {
               {p?.fragments ?? 0}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-msr">
-              <img src="https://i.postimg.cc/BZg86VwQ/file-00000000d708821184e661d6bcfc9fba.png" className="h-3.5 w-3.5 object-contain" alt="Opens" />
+            <img src="https://i.postimg.cc/BZg86VwQ/file-00000000d708821184e661d6bcfc9fba.png" className="h-3.5 w-3.5 object-contain" alt="Opens" />
+              </span>
               {p ? p.free_opens + p.bonus_opens : 0}
             </span>            
               {p ? p.free_opens + p.bonus_opens : 0}
