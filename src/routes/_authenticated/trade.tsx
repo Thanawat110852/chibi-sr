@@ -67,7 +67,7 @@ function Trade() {
       <div className="flex items-end justify-between">
         <h1 className="text-xl font-extrabold">🤝 ซื้อขายการ์ด</h1>
         <p className="text-[11px] text-muted-foreground">
-          ⭐ {data.srPoints} · ID {data.friendId ?? "—"}
+                    <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="inline-block h-3.5 w-3.5 object-contain align-middle mr-1" alt="SR" />{data.srPoints} · ID {data.friendId ?? "—"}          
         </p>
       </div>
 
