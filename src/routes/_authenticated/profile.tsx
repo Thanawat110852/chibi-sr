@@ -106,7 +106,7 @@ function Profile() {
         </p>
         <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
           {[
-            ["⭐", p.sr_points, "SR Point"],
+            [<img key="sr" src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="mx-auto h-5 w-5 object-contain" alt="SR" />, p.sr_points, "SR Point"],
             ["🧩", p.fragments, "Fragment"],
             ["🧩", p.jigsaw, "Jigsaw"],
             ["🗂️", p.unique, "การ์ด"],
