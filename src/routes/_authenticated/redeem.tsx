@@ -49,7 +49,7 @@ function Redeem() {
       <section className="panel space-y-2 p-4">
         <h2 className="text-sm font-bold">💸 โอน SR Point</h2>
         <p className="text-[11px] text-muted-foreground">
-          Transfer Card คงเหลือ {data?.profile.transfer_tickets ?? 0} ใบ · ⭐ {data?.profile.sr_points ?? 0}
+          <span className="inline-flex items-center gap-1">Transfer Card คงเหลือ {data?.profile.transfer_tickets ?? 0} ใบ · <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3 w-3 object-contain" alt="SR" /> {data?.profile.sr_points ?? 0}</span>
         </p>
         <Input
           type="number"
