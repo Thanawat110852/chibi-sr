@@ -247,7 +247,10 @@ function Profile() {
       </section>
 
       <section className="panel space-y-2 p-4">
-        <h2 className="text-sm font-bold">🧩 แลก Jigsaw เป็น SR Point</h2>
+                <h2 className="inline-flex items-center gap-1.5 text-sm font-bold">
+          <img src="https://i.postimg.cc/NG4yMzPB/file-00000000a694821183c56263edef445b.png" className="h-4 w-4 object-contain" alt="Jigsaw" />
+          แลก Jigsaw เป็น SR Point
+        </h2>
         <p className="text-xs text-muted-foreground">
           {JIGSAW_PER_POINT} Jigsaw = 1 SR Point · มี {p.jigsaw} ชิ้น
         </p>
