@@ -38,7 +38,7 @@ function Ranking() {
             <p className="text-[11px] text-muted-foreground">{p.tier}</p>
           </div>
           <div className="text-right text-[11px]">
-            <p className="font-bold">{p.cards}/80 ใบ</p>
+                        <p className="font-bold">{p.cards.toLocaleString()} / 300 ใบ</p>
             <p className="text-muted-foreground">
               MSR {p.msr} · ⭐ {p.sr_points}
             </p>
