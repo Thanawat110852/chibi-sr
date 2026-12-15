@@ -354,13 +354,15 @@ export const getRanking = createServerFn({ method: "GET" })
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { tierName } = await import("./game-data");
-    const { data: profiles } = await supabaseAdmin
+        const { data: profiles } = await supabaseAdmin
       .from("profiles")
-      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher, title, badges, friend_id");
+      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher, title, badges, friend_id")
+      .limit(100000);
     const { data: owned } = await supabaseAdmin
       .from("user_cards")
-      .select("user_id, card_id, cards(rarity)");
-
+      .select("user_id, card_id, cards(rarity)")
+      .limit(100000);
+    
     return (profiles ?? [])
       .map((p) => {
         const mine = (owned ?? []).filter((o) => o.user_id === p.id);
