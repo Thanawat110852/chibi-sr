@@ -60,7 +60,7 @@ export const RARITY_STYLE: Record<Rarity, { text: string; ring: string; glow: st
     },
   };
 
-export const TOTAL_CARDS = 80;
+export const TOTAL_CARDS = 300;
 
 /** ===== UPDATE 5.0 — Dimension Breaker ===== */
 export const DB_TOTAL = 100;
