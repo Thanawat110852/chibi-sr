@@ -796,23 +796,64 @@ export async function claimOnlineReward(userId: string) {
   await log(userId, "online_reward", { points: ONLINE_REWARD_POINTS });
   return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
 }
-// === ระบบตราอัญเชิญ ===
-export async function useSummoningEmblem(userId: string) {
+// ==================== ระบบตราอัญเชิญ (Summoning Emblem) ====================
+export async function rollSummoningEmblem(userId: string) {
   const p = await getProfileRaw(userId);
-  if ((p.summoning_emblems ?? 0) < 1) throw new Error("ไม่มีตราอัญเชิญ");
-  
-  const { data: userCards } = await supabaseAdmin.from("user_cards").select("card_id").eq("user_id", userId);
-  const owned = new Set((userCards ?? []).map(c => c.card_id));
-  const normal = ALL_CARDS.filter(c => c.rarity !== "SSR");
-  const newPool = normal.filter(c => !owned.has(c.id));
-  const dupPool = normal.filter(c => owned.has(c.id));
+  if ((p.summoning_emblems ?? 0) < 1) {
+    throw new Error("คุณไม่มีตราอัญเชิญ กรุณาซื้อจากร้านค้า");
+  }
 
-  const choices = [];
+  // ดึงการ์ดที่ผู้เล่นมีอยู่แล้ว (ไม่รวมการ์ด SSR Limited ตามกฎ)
+  const { data: userCards } = await supabaseAdmin
+    .from("user_cards")
+    .select("card_id")
+    .eq("user_id", userId);
+  
+  const ownedIds = new Set((userCards ?? []).map((c) => c.card_id));
+  const normalCards = ALL_CARDS.filter((c) => c.rarity !== "SSR");
+  
+  const newCards = normalCards.filter((c) => !ownedIds.has(c.id));
+  const dupCards = normalCards.filter((c) => ownedIds.has(c.id));
+
+  // สุ่ม 3 ใบตามเรต: ใบใหม่ 60% / ใบซ้ำ 40%
+  const choices: typeof ALL_CARDS[number][] = [];
   for (let i = 0; i < 3; i++) {
     const isNew = Math.random() < 0.6;
-    let pool = (isNew && newPool.length > 0) ? newPool : dupPool;
-    if (pool.length === 0) pool = normal;
-    choices.push(pool[Math.floor(Math.random() * pool.length)]);
+    let pool = (isNew && newCards.length > 0) ? newCards : dupCards;
+    if (pool.length === 0) pool = normalCards; // หากมีการ์ดครบแล้วให้ใช้พูลปกติ
+    
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    choices.push(picked);
   }
+
   return { choices };
+}
+
+export async function claimSummoningEmblem(userId: string, selectedCardId: string) {
+  const p = await getProfileRaw(userId);
+  if ((p.summoning_emblems ?? 0) < 1) {
+    throw new Error("จำนวนตราอัญเชิญไม่เพียงพอ");
+  }
+
+  const card = ALL_CARDS.find((c) => c.id === selectedCardId);
+  if (!card || card.rarity === "SSR") {
+    throw new Error("การ์ดไม่ถูกต้องหรือเป็น SSR Limited");
+  }
+
+  // หักตราอัญเชิญ 1 ชิ้น
+  await supabaseAdmin
+    .from("profiles")
+    .update({ summoning_emblems: Math.max(0, (p.summoning_emblems ?? 0) - 1) })
+    .eq("id", userId);
+
+  // เพิ่มการ์ดเข้า Collection
+  await supabaseAdmin.from("user_cards").insert({
+    user_id: userId,
+    card_id: card.id,
+    card_no: card.no,
+    card_name: card.name,
+    rarity: card.rarity,
+  });
+
+  return { ok: true, card };
 }
