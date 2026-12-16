@@ -796,3 +796,23 @@ export async function claimOnlineReward(userId: string) {
   await log(userId, "online_reward", { points: ONLINE_REWARD_POINTS });
   return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
 }
+// === ระบบตราอัญเชิญ ===
+export async function useSummoningEmblem(userId: string) {
+  const p = await getProfileRaw(userId);
+  if ((p.summoning_emblems ?? 0) < 1) throw new Error("ไม่มีตราอัญเชิญ");
+  
+  const { data: userCards } = await supabaseAdmin.from("user_cards").select("card_id").eq("user_id", userId);
+  const owned = new Set((userCards ?? []).map(c => c.card_id));
+  const normal = ALL_CARDS.filter(c => c.rarity !== "SSR");
+  const newPool = normal.filter(c => !owned.has(c.id));
+  const dupPool = normal.filter(c => owned.has(c.id));
+
+  const choices = [];
+  for (let i = 0; i < 3; i++) {
+    const isNew = Math.random() < 0.6;
+    let pool = (isNew && newPool.length > 0) ? newPool : dupPool;
+    if (pool.length === 0) pool = normal;
+    choices.push(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  return { choices };
+}
