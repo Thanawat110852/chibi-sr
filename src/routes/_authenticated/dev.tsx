@@ -76,6 +76,7 @@ function Dev() {
       <DevRoyale />
       <DevCardDrops cards={data.cards} />
       <DevMaintenance />
+      
       {/* กล่องควบคุมตราอัญเชิญ */}
       <section className="panel space-y-3 p-4">
         <h2 className="text-sm font-bold text-gold">🔮 Summoning Emblem Manager</h2>
