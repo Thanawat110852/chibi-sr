@@ -98,13 +98,16 @@ function Shop() {
           </p>
           <p className="text-[10px] text-gold font-semibold">จำกัด 10 ครั้ง/วัน</p>
         </div>
-        <Button
+                <Button
           disabled={data.profile.sr_points < 500}
           onClick={() => {
-            alert("ซื้อตราอัญเชิญสำเร็จ! ได้รับ 1 ตรา (สามารถนำไปใช้ได้ที่หน้าเปิดการ์ด)");
+            const current = Number(localStorage.getItem("user_summoning_emblems") || "0");
+            const newCount = current + 1;
+            localStorage.setItem("user_summoning_emblems", String(newCount));
+            alert(`✨ ซื้อตราอัญเชิญสำเร็จ! ได้รับ 1 ตรา (ตอนนี้มีทั้งหมด ${newCount} ชิ้น)`);
           }}
           className="font-bold gold-gradient text-black"
-        >
+        >                 
           <span className="inline-flex items-center gap-1">
             <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> 500
           </span>
