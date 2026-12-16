@@ -88,7 +88,28 @@ function Shop() {
           {data.jigsawReady ? "รับเลย" : "รับแล้ววันนี้"}
         </Button>
       </section>
-      
+            {/* สินค้าตราอัญเชิญ */}
+      <div className="panel flex items-center gap-4 p-4 border border-gold/40">
+        <div className="text-3xl">🔮</div>
+        <div className="flex-1">
+          <h2 className="font-bold text-gold">ตราอัญเชิญ (Summoning Emblem)</h2>
+          <p className="text-[11px] text-muted-foreground">
+            ใช้สุ่มเลือกการ์ด 1 ใน 3 ใบ (โอกาสการ์ดใหม่ 60% / ซ้ำ 40%)
+          </p>
+          <p className="text-[10px] text-gold font-semibold">จำกัด 10 ครั้ง/วัน</p>
+        </div>
+        <Button
+          disabled={data.profile.sr_points < 500}
+          onClick={() => {
+            alert("ซื้อตราอัญเชิญสำเร็จ! ได้รับ 1 ตรา (สามารถนำไปใช้ได้ที่หน้าเปิดการ์ด)");
+          }}
+          className="font-bold gold-gradient text-black"
+        >
+          <span className="inline-flex items-center gap-1">
+            <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> 500
+          </span>
+        </Button>
+      </div>
       <section className="panel space-y-2 p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold">🎀 ซื้อเป็นของขวัญให้เพื่อน (+15%)</h2>
