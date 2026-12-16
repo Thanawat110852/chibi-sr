@@ -72,8 +72,9 @@ function Shop() {
         </p>
       </div>
 
-            <section className="panel flex items-center gap-3 p-4">
+                  <section className="panel flex items-center gap-3 p-4">
         <img src="https://i.postimg.cc/NG4yMzPB/file-00000000a694821183c56263edef445b.png" className="h-9 w-9 object-contain" alt="Jigsaw" />
+        <div className="flex-1">
           <h2 className="font-bold">รับ Jigsaw ฟรีรายวัน</h2>
           <p className="text-[11px] text-muted-foreground">
             สุ่ม 10–300 ชิ้น · วันละ 1 ครั้ง · รีเซ็ต 00:00 (2 Jigsaw = 1 SR Point)
@@ -87,7 +88,7 @@ function Shop() {
           {data.jigsawReady ? "รับเลย" : "รับแล้ววันนี้"}
         </Button>
       </section>
-
+      
       <section className="panel space-y-2 p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold">🎀 ซื้อเป็นของขวัญให้เพื่อน (+15%)</h2>
