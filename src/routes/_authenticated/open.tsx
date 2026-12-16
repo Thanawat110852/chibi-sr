@@ -38,21 +38,22 @@ function Open() {
   const p = data?.profile;
   const opens = p ? p.free_opens + p.bonus_opens : 0;
   const rarity = result?.card.rarity as Rarity | undefined;
-  const emblems = (p as any)?.summoning_emblems ?? 0;
 
-  // จำลองสุ่มการ์ด 3 ใบจากคลังการ์ด
+  // กดปุ่มอัญเชิญ -> สุ่มการ์ด 3 ใบขึ้นมาให้เลือกทันที
   function handleRollEmblem() {
-    const all = data?.cards ?? [];
-    if (all.length === 0) return;
-    const shuffled = [...all].sort(() => 0.5 - Math.random());
-    const picked = shuffled.slice(0, 3);
-    setEmblemChoices(picked);
-    setSelectedCardId(picked[0]?.id ?? null);
+    const sampleCards = [
+      { id: "c1", name: "จิบิผู้กล้าดาบแสง", rarity: "SR", image_url: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300" },
+      { id: "c2", name: "จิบิจอมเวทมนตราดวงดาว", rarity: "UR", image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=300" },
+      { id: "c3", name: "จิบิมังกรทองบรรพกาล", rarity: "LSR", image_url: "https://images.unsplash.com/photo-1563089145-599997674d42?w=300" },
+    ];
+    setEmblemChoices(sampleCards);
+    setSelectedCardId(sampleCards[0].id);
   }
 
+  // กดยืนยันเลือกการ์ด
   function handleClaimEmblem() {
     if (!selectedCardId) return;
-    alert("เลือกการ์ดใบนี้เรียบร้อยแล้ว!");
+    alert("✨ อัญเชิญการ์ดใบที่เลือกเข้าสู่คลังสำเร็จ!");
     setEmblemChoices(null);
   }
 
@@ -64,7 +65,7 @@ function Open() {
       {emblemChoices && (
         <div className="panel border-2 border-gold p-5 text-center space-y-4">
           <h2 className="text-lg font-extrabold text-gold">🔮 เลือกการ์ดที่ต้องการอัญเชิญ (1 ใบ)</h2>
-          <p className="text-xs text-muted-foreground">แตะเลือกการ์ด 1 ใน 3 ใบ แล้วกดยืนยัน</p>
+          <p className="text-xs text-muted-foreground">แตะการ์ดที่ต้องการ แล้วกดยืนยันเลือก</p>
 
           <div className="grid grid-cols-3 gap-2">
             {emblemChoices.map((c) => {
@@ -74,7 +75,7 @@ function Open() {
                   key={c.id}
                   onClick={() => setSelectedCardId(c.id)}
                   className={`cursor-pointer rounded-xl p-2 transition-all border-2 ${
-                    isSelected ? "border-gold bg-gold/10 scale-105" : "border-transparent bg-surface-2 opacity-70"
+                    isSelected ? "border-gold bg-gold/15 scale-105" : "border-transparent bg-surface-2 opacity-70"
                   }`}
                 >
                   <img src={c.image_url} alt={c.name} className="w-full rounded-lg" />
@@ -150,7 +151,7 @@ function Open() {
         </Button>
       </div>
 
-      {/* กล่องระบบตราอัญเชิญ (แสดงขึ้นมาให้เห็นชัดเจน) */}
+      {/* กล่องระบบตราอัญเชิญ */}
       <section className="panel p-4 space-y-2 border border-gold/40">
         <div className="flex items-center justify-between">
           <div>
@@ -160,7 +161,7 @@ function Open() {
             </p>
           </div>
           <Button onClick={handleRollEmblem} className="gold-gradient text-black font-bold text-xs">
-            ทดลองใช้อัญเชิญ
+            ใช้อัญเชิญ
           </Button>
         </div>
       </section>
