@@ -21,20 +21,14 @@ function Open() {
   const [result, setResult] = useState<Result | null>(null);
   const [spinning, setSpinning] = useState(false);
 
-  // ระบบตราอัญเชิญ
+  // ระบบตราอัญเชิญ (นับตามยอดจริงในกระเป๋า)
   const [emblems, setEmblems] = useState<number>(0);
   const [emblemChoices, setEmblemChoices] = useState<any[] | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("user_summoning_emblems");
-    // หากเริ่มมาไม่มีตราเลย ให้ของขวัญทดลองใช้ฟรี 1 ตราทันที
-    if (!saved || Number(saved) <= 0) {
-      localStorage.setItem("user_summoning_emblems", "1");
-      setEmblems(1);
-    } else {
-      setEmblems(Number(saved));
-    }
+    setEmblems(saved ? Number(saved) : 0);
   }, []);
 
   const action = useAction(fn, {
@@ -51,14 +45,11 @@ function Open() {
   const opens = p ? p.free_opens + p.bonus_opens : 0;
   const rarity = result?.card.rarity as Rarity | undefined;
 
-  // กดปุ่มใช้อัญเชิญ (ไม่มีการล็อกปุ่ม กดได้ 100%)
+  // กดปุ่มใช้อัญเชิญ (ต้องมียอดตราจริง)
   function handleRollEmblem() {
-    let current = emblems;
-    if (current <= 0) {
-      current = 1;
-      setEmblems(1);
-      localStorage.setItem("user_summoning_emblems", "1");
-      alert("🎁 มอบตราอัญเชิญฟรี 1 ตรา สำหรับทดลองใช้งาน!");
+    if (emblems <= 0) {
+      alert("คุณไม่มีตราอัญเชิญ กรุณาไปซื้อที่ร้านค้า (ราคา 500 SR Point)");
+      return;
     }
 
     const allCards = (data?.cards ?? []).filter((c: any) => c.rarity !== "SSR");
@@ -93,7 +84,7 @@ function Open() {
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold">เปิดการ์ด</h1>
 
-      {/* กล่องระบบตราอัญเชิญ (วางด้านบนสุด เห็นชัดเจน) */}
+      {/* กล่องระบบตราอัญเชิญ */}
       <section className="panel p-4 space-y-3 border-2 border-gold/60 bg-gold/5">
         <div className="flex items-center justify-between">
           <div>
@@ -106,9 +97,14 @@ function Open() {
           </div>
           <Button
             onClick={handleRollEmblem}
-            className="gold-gradient text-black font-extrabold px-4"
+            disabled={emblems <= 0}
+            className={
+              emblems > 0
+                ? "gold-gradient text-black font-extrabold px-4"
+                : "bg-surface-2 text-muted-foreground font-semibold px-4 cursor-not-allowed"
+            }
           >
-            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "รับตราฟรี & ทดลองใช้"}
+            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "ไม่มีตราอัญเชิญ"}
           </Button>
         </div>
 
@@ -213,4 +209,4 @@ function Open() {
       </div>
     </div>
   );
-              }
+}
