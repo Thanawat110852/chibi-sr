@@ -53,24 +53,18 @@ function Shell() {
             SR CARD
           </Link>
           <div className="ml-auto flex items-center gap-2 [11px] font-semibold">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-gold">
-              <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-gold">
+              <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" />
               {p?.sr_points ?? 0}
             </span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-ssr">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-ssr">
               <img src="https://i.postimg.cc/c1mKHb51/file-0000000009708211bae867c48c739ac8.png" className="h-3.5 w-3.5 object-contain" alt="Fragment" />
               {p?.fragments ?? 0}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-msr">
               <img src="https://i.postimg.cc/BZg86VwQ/file-00000000d708821184e661d6bcfc9fba.png" className="h-3.5 w-3.5 object-contain" alt="Opens" />
               {p ? p.free_opens + p.bonus_opens : 0}
-            </span>                       
-              </span>
-              {p ? p.free_opens + p.bonus_opens : 0}
-            </span>            
-              {p ? p.free_opens + p.bonus_opens : 0}
             </span>
-            <OnlineReward />
             <Link to="/mail" className="relative rounded-full bg-surface-2 px-2 py-1">
               ✉️
               {(data?.unreadMail ?? 0) > 0 && (
