@@ -520,3 +520,18 @@ export const setAppTheme = createServerFn({ method: "POST" })
     const pf = await import("./profile.server");
     return await pf.setAppTheme(context.userId, data.theme);
   });
+// ==================== API ตราอัญเชิญ ====================
+export const rollEmblem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.rollSummoningEmblem(context.userId);
+  });
+
+export const claimEmblem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { cardId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    return await g.claimSummoningEmblem(context.userId, data.cardId);
+  });
