@@ -549,3 +549,11 @@ export const devBackgroundCode = createServerFn({ method: "POST" })
     await g.devLog(context.userId, "background_code", { code, key: data.key });
     return { ok: true, code };
   });
+export const devSaveEmblemSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { price: number; daily_limit: number; new_rate: number; enabled: boolean }) => data)
+  .handler(async ({ data, context }) => {
+    const d = await import("./dev.server");
+    await d.assertDev(context.userId);
+    return await d.saveEmblemSettings(context.userId, data);
+  });
