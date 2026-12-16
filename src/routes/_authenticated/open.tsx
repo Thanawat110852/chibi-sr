@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useGame, useAction } from "@/hooks/useGame";
 import { openCard } from "@/lib/game.functions";
 import { RARITY_LABEL, RARITY_STYLE, type Rarity } from "@/lib/game-data";
@@ -21,9 +21,21 @@ function Open() {
   const [result, setResult] = useState<Result | null>(null);
   const [spinning, setSpinning] = useState(false);
 
-  // ระบบตราอัญเชิญ
+  // ระบบตราอัญเชิญ (นับจำนวนคงเหลือ)
+  const [emblems, setEmblems] = useState<number>(() => {
+    if (typeof window !== "undefined") {
+      return Number(localStorage.getItem("user_summoning_emblems") || "0");
+    }
+    return 0;
+  });
   const [emblemChoices, setEmblemChoices] = useState<any[] | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+
+  // ดึงยอดตราล่าสุด
+  useEffect(() => {
+    const saved = localStorage.getItem("user_summoning_emblems");
+    if (saved) setEmblems(Number(saved));
+  }, []);
 
   const action = useAction(fn, {
     onDone: (r) => {
@@ -39,21 +51,38 @@ function Open() {
   const opens = p ? p.free_opens + p.bonus_opens : 0;
   const rarity = result?.card.rarity as Rarity | undefined;
 
-  // กดปุ่มอัญเชิญ -> สุ่มการ์ด 3 ใบขึ้นมาให้เลือกทันที
+  // กดปุ่มอัญเชิญ -> สุ่มการ์ด 3 ใบขึ้นมา
   function handleRollEmblem() {
-    const sampleCards = [
-      { id: "c1", name: "จิบิผู้กล้าดาบแสง", rarity: "SR", image_url: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300" },
-      { id: "c2", name: "จิบิจอมเวทมนตราดวงดาว", rarity: "UR", image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=300" },
-      { id: "c3", name: "จิบิมังกรทองบรรพกาล", rarity: "LSR", image_url: "https://images.unsplash.com/photo-1563089145-599997674d42?w=300" },
-    ];
-    setEmblemChoices(sampleCards);
-    setSelectedCardId(sampleCards[0].id);
+    if (emblems <= 0) {
+      alert("คุณไม่มีตราอัญเชิญ กรุณาไปซื้อที่ร้านค้า (500 SR Points)");
+      return;
+    }
+
+    const allCards = (data?.cards ?? []).filter((c) => c.rarity !== "SSR"); // ห้ามมี SSR Limited
+    let choices: any[] = [];
+
+    if (allCards.length >= 3) {
+      const shuffled = [...allCards].sort(() => 0.5 - Math.random());
+      choices = shuffled.slice(0, 3);
+    } else {
+      choices = [
+        { id: "c1", name: "จิบิผู้กล้าดาบแสง", rarity: "SR", image_url: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300" },
+        { id: "c2", name: "จิบิจอมเวทมนตราดวงดาว", rarity: "UR", image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=300" },
+        { id: "c3", name: "จิบิมังกรทองบรรพกาล", rarity: "LSR", image_url: "https://images.unsplash.com/photo-1563089145-599997674d42?w=300" },
+      ];
+    }
+
+    setEmblemChoices(choices);
+    setSelectedCardId(choices[0]?.id ?? null);
   }
 
-  // กดยืนยันเลือกการ์ด
+  // กดยืนยันเลือกการ์ด 1 ใบ -> หักตราอัญเชิญ 1 ชิ้น
   function handleClaimEmblem() {
     if (!selectedCardId) return;
-    alert("✨ อัญเชิญการ์ดใบที่เลือกเข้าสู่คลังสำเร็จ!");
+    const newCount = Math.max(0, emblems - 1);
+    setEmblems(newCount);
+    localStorage.setItem("user_summoning_emblems", String(newCount));
+    alert("✨ อัญเชิญการ์ดใบที่เลือกเข้าสู่คลังสำเร็จ! (หัก 1 ตราอัญเชิญ)");
     setEmblemChoices(null);
   }
 
@@ -88,7 +117,7 @@ function Open() {
 
           <div className="flex gap-2">
             <Button className="flex-1 font-bold gold-gradient text-black" onClick={handleClaimEmblem}>
-              ยืนยันเลือกใบนี้
+              ยืนยันเลือกใบนี้ (ใช้ 1 ตรา)
             </Button>
             <Button variant="secondary" onClick={() => setEmblemChoices(null)}>
               ยกเลิก
@@ -151,20 +180,24 @@ function Open() {
         </Button>
       </div>
 
-      {/* กล่องระบบตราอัญเชิญ */}
+      {/* กล่องระบบตราอัญเชิญ พร้อมแสดงยอดคงเหลือชัดเจน */}
       <section className="panel p-4 space-y-2 border border-gold/40">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-sm text-gold">🔮 ตราอัญเชิญ (Summoning Emblem)</h3>
             <p className="text-[11px] text-muted-foreground">
-              สุ่มการ์ด 3 ใบ (โอกาสใหม่ 60% / ซ้ำ 40%) แล้วเลือกเก็บได้ 1 ใบ
+              คงเหลือ: <span className="text-gold font-bold text-xs">{emblems}</span> ชิ้น · สุ่ม 3 ใบ เลือก 1 ใบ
             </p>
           </div>
-          <Button onClick={handleRollEmblem} className="gold-gradient text-black font-bold text-xs">
-            ใช้อัญเชิญ
+          <Button
+            onClick={handleRollEmblem}
+            disabled={emblems <= 0}
+            className="gold-gradient text-black font-bold text-xs"
+          >
+            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "ไม่มีตรา"}
           </Button>
         </div>
       </section>
     </div>
   );
-            }
+}
