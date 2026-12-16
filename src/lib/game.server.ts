@@ -457,11 +457,11 @@ export async function claimDailyJigsaw(userId: string) {
     }
   }
 
-  const { error } = await supabaseAdmin
+    const { error } = await supabaseAdmin
     .from("profiles")
     .update({ jigsaw: p.jigsaw + amount, last_jigsaw_date: date })
     .eq("id", userId)
-    .neq("last_jigsaw_date", date);
+    .or(`last_jigsaw_date.neq.${date},last_jigsaw_date.is.null`);
   if (error) throw error;
   await log(userId, "jigsaw_daily", { amount });
   return { amount };
