@@ -76,10 +76,34 @@ function Dev() {
       <DevRoyale />
       <DevCardDrops cards={data.cards} />
       <DevMaintenance />
-
-
-
-      <section className="panel p-4">
+      {/* กล่องควบคุมตราอัญเชิญ */}
+      <section className="panel space-y-3 p-4">
+        <h2 className="text-sm font-bold text-gold">🔮 Summoning Emblem Manager</h2>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <label className="text-muted-foreground">ราคาจำหน่าย (SR Point)</label>
+            <Input type="number" defaultValue={500} id="emblem-price-input" className="h-8 mt-1" />
+          </div>
+          <div>
+            <label className="text-muted-foreground">โควตาซื้อต่อวัน (ชิ้น)</label>
+            <Input type="number" defaultValue={10} id="emblem-limit-input" className="h-8 mt-1" />
+          </div>
+          <div>
+            <label className="text-muted-foreground">โอกาสออกใบใหม่ (%)</label>
+            <Input type="number" defaultValue={60} id="emblem-rate-input" className="h-8 mt-1" />
+          </div>
+          <div className="flex items-end">
+            <Button
+              className="h-8 w-full font-bold gold-gradient text-black"
+              onClick={() => alert("บันทึกการตั้งค่าแล้ว")}
+            >
+              บันทึกการตั้งค่า
+            </Button>
+          </div>
+        </div>
+      </section>
+      
+      <section className="className p-4">
         <h2 className="text-sm font-bold">อัตราการออก / Fragment</h2>
         <div className="mt-2 space-y-2">
           {data.rates.map((r) => (
