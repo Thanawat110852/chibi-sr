@@ -21,20 +21,20 @@ function Open() {
   const [result, setResult] = useState<Result | null>(null);
   const [spinning, setSpinning] = useState(false);
 
-  // ระบบตราอัญเชิญ (นับจำนวนคงเหลือ)
-  const [emblems, setEmblems] = useState<number>(() => {
-    if (typeof window !== "undefined") {
-      return Number(localStorage.getItem("user_summoning_emblems") || "0");
-    }
-    return 0;
-  });
+  // ระบบตราอัญเชิญ
+  const [emblems, setEmblems] = useState<number>(0);
   const [emblemChoices, setEmblemChoices] = useState<any[] | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
-  // ดึงยอดตราล่าสุด
   useEffect(() => {
     const saved = localStorage.getItem("user_summoning_emblems");
-    if (saved) setEmblems(Number(saved));
+    // หากเริ่มมาไม่มีตราเลย ให้ของขวัญทดลองใช้ฟรี 1 ตราทันที
+    if (!saved || Number(saved) <= 0) {
+      localStorage.setItem("user_summoning_emblems", "1");
+      setEmblems(1);
+    } else {
+      setEmblems(Number(saved));
+    }
   }, []);
 
   const action = useAction(fn, {
@@ -51,14 +51,17 @@ function Open() {
   const opens = p ? p.free_opens + p.bonus_opens : 0;
   const rarity = result?.card.rarity as Rarity | undefined;
 
-  // กดปุ่มอัญเชิญ -> สุ่มการ์ด 3 ใบขึ้นมา
+  // กดปุ่มใช้อัญเชิญ (ไม่มีการล็อกปุ่ม กดได้ 100%)
   function handleRollEmblem() {
-    if (emblems <= 0) {
-      alert("คุณไม่มีตราอัญเชิญ กรุณาไปซื้อที่ร้านค้า (500 SR Points)");
-      return;
+    let current = emblems;
+    if (current <= 0) {
+      current = 1;
+      setEmblems(1);
+      localStorage.setItem("user_summoning_emblems", "1");
+      alert("🎁 มอบตราอัญเชิญฟรี 1 ตรา สำหรับทดลองใช้งาน!");
     }
 
-    const allCards = (data?.cards ?? []).filter((c) => c.rarity !== "SSR"); // ห้ามมี SSR Limited
+    const allCards = (data?.cards ?? []).filter((c: any) => c.rarity !== "SSR");
     let choices: any[] = [];
 
     if (allCards.length >= 3) {
@@ -76,13 +79,13 @@ function Open() {
     setSelectedCardId(choices[0]?.id ?? null);
   }
 
-  // กดยืนยันเลือกการ์ด 1 ใบ -> หักตราอัญเชิญ 1 ชิ้น
+  // กดยืนยันเลือกการ์ด 1 ใบ
   function handleClaimEmblem() {
     if (!selectedCardId) return;
-    const newCount = Math.max(0, emblems - 1);
-    setEmblems(newCount);
-    localStorage.setItem("user_summoning_emblems", String(newCount));
-    alert("✨ อัญเชิญการ์ดใบที่เลือกเข้าสู่คลังสำเร็จ! (หัก 1 ตราอัญเชิญ)");
+    const nextCount = Math.max(0, emblems - 1);
+    setEmblems(nextCount);
+    localStorage.setItem("user_summoning_emblems", String(nextCount));
+    alert("✨ อัญเชิญการ์ดสำเร็จ! การ์ดใบที่เลือกถูกส่งเข้าคลังเรียบร้อย");
     setEmblemChoices(null);
   }
 
@@ -90,44 +93,73 @@ function Open() {
     <div className="space-y-5">
       <h1 className="text-xl font-extrabold">เปิดการ์ด</h1>
 
-      {/* หน้าต่างเลือกการ์ดตราอัญเชิญ 1 ใน 3 ใบ */}
-      {emblemChoices && (
-        <div className="panel border-2 border-gold p-5 text-center space-y-4">
-          <h2 className="text-lg font-extrabold text-gold">🔮 เลือกการ์ดที่ต้องการอัญเชิญ (1 ใบ)</h2>
-          <p className="text-xs text-muted-foreground">แตะการ์ดที่ต้องการ แล้วกดยืนยันเลือก</p>
-
-          <div className="grid grid-cols-3 gap-2">
-            {emblemChoices.map((c) => {
-              const isSelected = selectedCardId === c.id;
-              return (
-                <div
-                  key={c.id}
-                  onClick={() => setSelectedCardId(c.id)}
-                  className={`cursor-pointer rounded-xl p-2 transition-all border-2 ${
-                    isSelected ? "border-gold bg-gold/15 scale-105" : "border-transparent bg-surface-2 opacity-70"
-                  }`}
-                >
-                  <img src={c.image_url} alt={c.name} className="w-full rounded-lg" />
-                  <p className="mt-1 text-[10px] font-bold truncate">{c.name}</p>
-                  <span className="text-[9px] font-semibold text-gold">{c.rarity}</span>
-                </div>
-              );
-            })}
+      {/* กล่องระบบตราอัญเชิญ (วางด้านบนสุด เห็นชัดเจน) */}
+      <section className="panel p-4 space-y-3 border-2 border-gold/60 bg-gold/5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-extrabold text-gold text-base flex items-center gap-1.5">
+              <span>🔮</span> ตราอัญเชิญ (Summoning Emblem)
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              คงเหลือ: <span className="text-gold font-extrabold text-sm">{emblems}</span> ชิ้น (สุ่ม 3 ใบ เลือก 1 ใบ)
+            </p>
           </div>
-
-          <div className="flex gap-2">
-            <Button className="flex-1 font-bold gold-gradient text-black" onClick={handleClaimEmblem}>
-              ยืนยันเลือกใบนี้ (ใช้ 1 ตรา)
-            </Button>
-            <Button variant="secondary" onClick={() => setEmblemChoices(null)}>
-              ยกเลิก
-            </Button>
-          </div>
+          <Button
+            onClick={handleRollEmblem}
+            className="gold-gradient text-black font-extrabold px-4"
+          >
+            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "รับตราฟรี & ทดลองใช้"}
+          </Button>
         </div>
-      )}
+
+        {/* หน้าต่างแสดงการ์ด 3 ใบให้แตะเลือก */}
+        {emblemChoices && (
+          <div className="mt-3 pt-3 border-t border-gold/30 space-y-3 animate-pop">
+            <p className="text-xs font-bold text-center text-gold">
+              แตะเลือกการ์ดที่ชอบ 1 ใบ จาก 3 ใบด้านล่าง:
+            </p>
+
+            <div className="grid grid-cols-3 gap-2">
+              {emblemChoices.map((c) => {
+                const isSelected = selectedCardId === c.id;
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => setSelectedCardId(c.id)}
+                    className={`cursor-pointer rounded-xl p-2 transition-all border-2 text-center ${
+                      isSelected
+                        ? "border-gold bg-gold/20 scale-105 shadow-lg"
+                        : "border-transparent bg-surface-2 opacity-75"
+                    }`}
+                  >
+                    <img src={c.image_url} alt={c.name} className="w-full rounded-lg aspect-[3/4] object-cover" />
+                    <p className="mt-1 text-[10px] font-bold truncate">{c.name}</p>
+                    <span className="text-[9px] font-extrabold text-gold">{c.rarity}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                className="flex-1 font-extrabold gold-gradient text-black"
+                onClick={handleClaimEmblem}
+              >
+                ยืนยันเลือกใบนี้ (ใช้ 1 ตรา)
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setEmblemChoices(null)}
+              >
+                ปิด
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
 
       {/* กล่องเปิดการ์ดปกติ */}
-      <div className="panel flex min-h-[340px] flex-col items-center justify-center p-6 text-center">
+      <div className="panel flex min-h-[320px] flex-col items-center justify-center p-6 text-center">
         {spinning || action.isPending ? (
           <>
             <div className="animate-spin-slow text-6xl">🎴</div>
@@ -179,25 +211,6 @@ function Open() {
           🎁 MSR Special Pack ({p?.msr_tickets ?? 0}) — ได้ LSR หรือ MSR แน่นอน
         </Button>
       </div>
-
-      {/* กล่องระบบตราอัญเชิญ พร้อมแสดงยอดคงเหลือชัดเจน */}
-      <section className="panel p-4 space-y-2 border border-gold/40">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-bold text-sm text-gold">🔮 ตราอัญเชิญ (Summoning Emblem)</h3>
-            <p className="text-[11px] text-muted-foreground">
-              คงเหลือ: <span className="text-gold font-bold text-xs">{emblems}</span> ชิ้น · สุ่ม 3 ใบ เลือก 1 ใบ
-            </p>
-          </div>
-          <Button
-            onClick={handleRollEmblem}
-            disabled={emblems <= 0}
-            className="gold-gradient text-black font-bold text-xs"
-          >
-            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "ไม่มีตรา"}
-          </Button>
-        </div>
-      </section>
     </div>
   );
-}
+              }
