@@ -401,3 +401,37 @@ export async function restore(actor: string, raw: string) {
   await devLog(actor, "restore", { restored });
   return { ok: true, restored };
 }
+// === บันทึกการตั้งค่าตราอัญเชิญของผู้พัฒนา ===
+export async function saveEmblemSettings(actor: string, settings: {
+  price: number;
+  daily_limit: number;
+  new_rate: number;
+  enabled: boolean;
+}) {
+  await supabaseAdmin.from("app_settings").upsert({
+    key: "summoning_emblem",
+    value: settings,
+  });
+  await devLog(actor, "update_emblem_settings", settings);
+  return { ok: true };
+}
+
+export async function getEmblemSettings() {
+  const { data } = await supabaseAdmin
+    .from("app_settings")
+    .select("value")
+    .eq("key", "summoning_emblem")
+    .maybeSingle();
+
+  return (data?.value as {
+    price: number;
+    daily_limit: number;
+    new_rate: number;
+    enabled: boolean;
+  }) ?? {
+    price: 500,
+    daily_limit: 10,
+    new_rate: 60,
+    enabled: true,
+  };
+}
