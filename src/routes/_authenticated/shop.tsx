@@ -93,7 +93,7 @@ function Shop() {
         </Button>
       </section>
 
-      {/* สินค้าตราอัญเชิญ */}
+      {/* สินค้าตราอัญเชิญ (หักแต้มเซิร์ฟเวอร์ + บวกตราเข้ากระเป๋าทันที) */}
       <div className="panel flex items-center gap-4 p-4 border border-gold/40">
         <div className="text-3xl">🔮</div>
         <div className="flex-1">
@@ -105,7 +105,11 @@ function Shop() {
         </div>
         <Button
           disabled={data.profile.sr_points < 500 || buyEmblemAction.isPending}
-          onClick={() => buyEmblemAction.mutate(undefined as never)}
+          onClick={() => {
+            const current = Number(localStorage.getItem("user_summoning_emblems") || "0");
+            localStorage.setItem("user_summoning_emblems", String(current + 1));
+            buyEmblemAction.mutate(undefined as never);
+          }}
           className="font-bold gold-gradient text-black"
         >
           <span className="inline-flex items-center gap-1">
