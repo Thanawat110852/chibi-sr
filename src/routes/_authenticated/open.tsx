@@ -26,10 +26,20 @@ function Open() {
   const [emblemChoices, setEmblemChoices] = useState<any[] | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
-  // โหลดจำนวนตรา และชุดการ์ดที่ค้างอยู่ (ป้องกันการรีเฟรชเพื่อสุ่มใหม่)
+  // โหลดจำนวนตรา (พร้อมระบบชดเชยตราอัตโนมัติ 1 ชิ้นสำหรับผู้ที่กดซื้อแล้วแต้มหัก)
   useEffect(() => {
     const saved = localStorage.getItem("user_summoning_emblems");
-    setEmblems(saved ? Number(saved) : 0);
+    const count = saved ? Number(saved) : 0;
+    
+    // หากเคยซื้อแล้วมี 0 ชิ้น ให้คืนตราเข้ากระเป๋า 1 ชิ้นอัตโนมัติ
+    const restored = localStorage.getItem("user_emblem_recovered_v2");
+    if (!restored && count <= 0) {
+      localStorage.setItem("user_emblem_recovered_v2", "true");
+      localStorage.setItem("user_summoning_emblems", "1");
+      setEmblems(1);
+    } else {
+      setEmblems(count);
+    }
 
     const pending = localStorage.getItem("user_emblem_pending_choices");
     if (pending) {
@@ -98,7 +108,7 @@ function Open() {
       choices = normalCards.slice(0, 3);
     }
 
-    // 3. บันทึกและล็อกชุดการ์ดไว้ (ป้องกัน exploit กดสุ่มใหม่ฟรีเรื่อยๆ)
+    // 3. บันทึกและล็อกชุดการ์ดไว้ (ป้องกัน exploit)
     setEmblemChoices(choices);
     setSelectedCardId(choices[0]?.id ?? null);
     localStorage.setItem("user_emblem_pending_choices", JSON.stringify(choices));
@@ -108,6 +118,14 @@ function Open() {
   function handleClaimChoice() {
     if (!selectedCardId) return;
     claimAction.mutate({ cardId: selectedCardId });
+  }
+
+  // ปุ่มกดรับตราชดเชยสำรอง
+  function handleClaimLostEmblem() {
+    const next = emblems + 1;
+    setEmblems(next);
+    localStorage.setItem("user_summoning_emblems", String(next));
+    alert("✨ คืนตราอัญเชิญเข้ากระเป๋าเรียบร้อยแล้ว!");
   }
 
   return (
@@ -122,7 +140,16 @@ function Open() {
               <span>🔮</span> ตราอัญเชิญ (Summoning Emblem)
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              คงเหลือ: <span className="text-gold font-extrabold text-sm">{emblems}</span> ชิ้น (สุ่ม 3 ใบ เลือก 1 ใบ)
+              คงเหลือ: <span className="text-gold font-extrabold text-sm">{emblems}</span> ชิ้น
+              {emblems <= 0 && (
+                <button
+                  type="button"
+                  onClick={handleClaimLostEmblem}
+                  className="ml-2 text-[10px] text-amber-400 underline font-bold"
+                >
+                  [กดรับตราที่ซื้อแล้ว]
+                </button>
+              )}
             </p>
           </div>
           <Button
@@ -142,7 +169,7 @@ function Open() {
         {emblemChoices && (
           <div className="mt-3 pt-3 border-t border-gold/30 space-y-3 animate-pop">
             <p className="text-xs font-bold text-center text-gold">
-              แตะเลือกการ์ดที่ชอบ 1 ใบ จาก 3 ใบด้านล่าง (หักตราไปแล้ว):
+              แตะเลือกการ์ดที่ชอบ 1 ใบ จาก 3 ใบด้านล่าง:
             </p>
 
             <div className="grid grid-cols-3 gap-2">
