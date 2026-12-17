@@ -809,63 +809,81 @@ export async function claimOnlineReward(userId: string) {
   return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
 }
 // ==================== ระบบตราอัญเชิญ (Summoning Emblem) ====================
-export async function rollSummoningEmblem(userId: string) {
+
+// 1. ระบบซื้อตราอัญเชิญ (หัก 500 SR Point จากฐานข้อมูลจริง)
+export async function buySummoningEmblem(userId: string) {
   const p = await getProfileRaw(userId);
-  if ((p.summoning_emblems ?? 0) < 1) {
-    throw new Error("คุณไม่มีตราอัญเชิญ กรุณาซื้อจากร้านค้า");
+  if (p.sr_points < 500) {
+    throw new Error("SR Point ไม่เพียงพอ (ต้องการ 500 แต้ม)");
   }
-
-  // ดึงการ์ดที่ผู้เล่นมีอยู่แล้ว (ไม่รวมการ์ด SSR Limited ตามกฎ)
-  const { data: userCards } = await supabaseAdmin
-    .from("user_cards")
-    .select("card_id")
-    .eq("user_id", userId);
-  
-  const ownedIds = new Set((userCards ?? []).map((c) => c.card_id));
-  const normalCards = ALL_CARDS.filter((c) => c.rarity !== "SSR");
-  
-  const newCards = normalCards.filter((c) => !ownedIds.has(c.id));
-  const dupCards = normalCards.filter((c) => ownedIds.has(c.id));
-
-  // สุ่ม 3 ใบตามเรต: ใบใหม่ 60% / ใบซ้ำ 40%
-  const choices: typeof ALL_CARDS[number][] = [];
-  for (let i = 0; i < 3; i++) {
-    const isNew = Math.random() < 0.6;
-    let pool = (isNew && newCards.length > 0) ? newCards : dupCards;
-    if (pool.length === 0) pool = normalCards; // หากมีการ์ดครบแล้วให้ใช้พูลปกติ
-    
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    choices.push(picked);
-  }
-
-  return { choices };
-}
-
-export async function claimSummoningEmblem(userId: string, selectedCardId: string) {
-  const p = await getProfileRaw(userId);
-  if ((p.summoning_emblems ?? 0) < 1) {
-    throw new Error("จำนวนตราอัญเชิญไม่เพียงพอ");
-  }
-
-  const card = ALL_CARDS.find((c) => c.id === selectedCardId);
-  if (!card || card.rarity === "SSR") {
-    throw new Error("การ์ดไม่ถูกต้องหรือเป็น SSR Limited");
-  }
-
-  // หักตราอัญเชิญ 1 ชิ้น
   await supabaseAdmin
     .from("profiles")
-    .update({ summoning_emblems: Math.max(0, (p.summoning_emblems ?? 0) - 1) })
+    .update({ sr_points: p.sr_points - 500 })
     .eq("id", userId);
 
-  // เพิ่มการ์ดเข้า Collection
-  await supabaseAdmin.from("user_cards").insert({
-    user_id: userId,
-    card_id: card.id,
-    card_no: card.no,
-    card_name: card.name,
-    rarity: card.rarity,
-  });
+  await log(userId, "buy_emblem", { price: 500 });
+  return { ok: true, remainingPoints: p.sr_points - 500 };
+}
 
-  return { ok: true, card };
+// 2. ระบบเคลมการ์ดเข้าคลังจริง
+export async function claimSummoningEmblem(userId: string, selectedCardId: string) {
+  const { data: card } = await supabaseAdmin
+    .from("cards")
+    .select("*")
+    .eq("id", selectedCardId)
+    .maybeSingle();
+
+  if (!card || card.rarity === "SSR") {
+    throw new Error("การ์ดไม่ถูกต้อง หรือเป็น SSR Limited");
+  }
+
+  // ตรวจสอบว่าเคยมีการ์ดใบนี้หรือยัง
+  const { data: owned } = await supabaseAdmin
+    .from("user_cards")
+    .select("copies")
+    .eq("user_id", userId)
+    .eq("card_id", card.id)
+    .maybeSingle();
+
+  let isNew = false;
+  let pointsGained = 0;
+  let fragmentsGained = 0;
+
+  if (owned) {
+    // การ์ดซ้ำ -> เพิ่ม copies + แจก Fragment ตามระดับความหายาก
+    const { data: rate } = await supabaseAdmin
+      .from("drop_rates")
+      .select("fragment_value")
+      .eq("rarity", card.rarity)
+      .maybeSingle();
+    fragmentsGained = rate?.fragment_value ?? 1;
+
+    await supabaseAdmin
+      .from("user_cards")
+      .update({ copies: owned.copies + 1 })
+      .eq("user_id", userId)
+      .eq("card_id", card.id);
+
+    const p = await getProfileRaw(userId);
+    await supabaseAdmin
+      .from("profiles")
+      .update({ fragments: p.fragments + fragmentsGained })
+      .eq("id", userId);
+  } else {
+    // การ์ดใหม่ -> บันทึกเข้า user_cards + แจกแต้ม SR Point ตามการ์ด
+    isNew = true;
+    pointsGained = card.points ?? 0;
+    await supabaseAdmin
+      .from("user_cards")
+      .insert({ user_id: userId, card_id: card.id });
+
+    const p = await getProfileRaw(userId);
+    await supabaseAdmin
+      .from("profiles")
+      .update({ sr_points: p.sr_points + pointsGained })
+      .eq("id", userId);
+  }
+
+  await log(userId, "emblem_claim", { card_id: card.id, name: card.name, rarity: card.rarity, isNew });
+  return { ok: true, card, isNew, pointsGained, fragmentsGained };
 }
