@@ -1,0 +1,119 @@
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS online_seconds integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS online_seconds_today integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS online_today_date date,
+  ADD COLUMN IF NOT EXISTS online_last_heartbeat timestamptz,
+  ADD COLUMN IF NOT EXISTS online_rewarded_stars integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS online_rewarded_ranks integer NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION public.heartbeat_online(_user_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  _now timestamptz := now();
+  _bkk_date date := (_now AT TIME ZONE 'Asia/Bangkok')::date;
+  _last timestamptz;
+  _seconds_today integer;
+  _total integer;
+  _points integer;
+  _earned_stars integer;
+  _earned_ranks integer;
+  _rank integer;
+  _diamond_reward integer;
+  _lucky_reward integer;
+BEGIN
+  IF _user_id IS NULL OR (
+    auth.uid() IS NOT NULL AND auth.uid() <> _user_id
+  ) THEN
+    RAISE EXCEPTION 'authentication required';
+  END IF;
+
+  SELECT online_last_heartbeat,
+         online_seconds_today,
+         online_seconds,
+         online_rewarded_stars,
+         online_rewarded_ranks
+  INTO _last, _seconds_today, _total, _earned_stars, _earned_ranks
+  FROM public.profiles
+  WHERE id = _user_id
+  FOR UPDATE;
+
+  IF _last IS NULL OR _now - _last <= interval '75 seconds' THEN
+    IF (_last IS NULL OR _now - _last >= interval '5 seconds') THEN
+      IF (SELECT online_today_date FROM public.profiles WHERE id = _user_id) = _bkk_date THEN
+        _seconds_today := COALESCE(_seconds_today, 0) + 30;
+      ELSE
+        _seconds_today := 30;
+      END IF;
+
+      _total := COALESCE(_total, 0) + 30;
+      _points := LEAST(3000, _total / 60);
+      _rank := LEAST(10, GREATEST(1, (_points / 300) + 1));
+
+      UPDATE public.profiles
+      SET online_seconds = _total,
+          online_seconds_today = _seconds_today,
+          online_today_date = _bkk_date,
+          online_last_heartbeat = _now
+      WHERE id = _user_id;
+
+      SELECT COUNT(*)::integer INTO _earned_stars
+      FROM generate_series(100, LEAST(3000, _points), 100);
+      SELECT COUNT(*)::integer INTO _earned_ranks
+      FROM generate_series(300, LEAST(3000, _points), 300);
+
+      _diamond_reward := GREATEST(0, _earned_stars - COALESCE(
+        (SELECT online_rewarded_stars FROM public.profiles WHERE id = _user_id), 0
+      )) * 100;
+      _lucky_reward := GREATEST(0, _earned_ranks - COALESCE(
+        (SELECT online_rewarded_ranks FROM public.profiles WHERE id = _user_id), 0
+      ));
+
+      IF _diamond_reward > 0 OR _lucky_reward > 0 THEN
+        UPDATE public.profiles
+        SET diamonds = diamonds + _diamond_reward,
+            lucky_tickets = lucky_tickets + _lucky_reward,
+            online_rewarded_stars = _earned_stars,
+            online_rewarded_ranks = _earned_ranks
+        WHERE id = _user_id;
+      ELSE
+        UPDATE public.profiles
+        SET online_rewarded_stars = _earned_stars,
+            online_rewarded_ranks = _earned_ranks
+        WHERE id = _user_id;
+      END IF;
+    END IF;
+  ELSE
+    -- The previous active session ended; the next heartbeat starts a fresh session.
+    UPDATE public.profiles
+    SET online_last_heartbeat = _now
+    WHERE id = _user_id;
+  END IF;
+
+  SELECT online_seconds,
+         online_seconds_today,
+         online_rewarded_stars,
+         online_rewarded_ranks
+  INTO _total, _seconds_today, _earned_stars, _earned_ranks
+  FROM public.profiles
+  WHERE id = _user_id;
+
+  _points := LEAST(3000, COALESCE(_total, 0) / 60);
+  _rank := LEAST(10, GREATEST(1, (_points / 300) + 1));
+
+  RETURN jsonb_build_object(
+    'points', _points,
+    'rank', _rank,
+    'online_seconds', COALESCE(_total, 0),
+    'online_seconds_today', COALESCE(_seconds_today, 0),
+    'diamond_reward', COALESCE(_diamond_reward, 0),
+    'lucky_reward', COALESCE(_lucky_reward, 0)
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.heartbeat_online(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.heartbeat_online(uuid) TO authenticated;
