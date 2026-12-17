@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { useGame, useAction } from "@/hooks/useGame";
-import { openCard } from "@/lib/game.functions";
+import { openCard, claimEmblem } from "@/lib/game.functions";
 import { RARITY_LABEL, RARITY_STYLE, type Rarity } from "@/lib/game-data";
 import { Button } from "@/components/ui/button";
 
@@ -21,14 +21,28 @@ function Open() {
   const [result, setResult] = useState<Result | null>(null);
   const [spinning, setSpinning] = useState(false);
 
-  // ระบบตราอัญเชิญ (นับตามยอดจริงในกระเป๋า)
+  // ระบบตราอัญเชิญ
   const [emblems, setEmblems] = useState<number>(0);
   const [emblemChoices, setEmblemChoices] = useState<any[] | null>(null);
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
 
+  // โหลดจำนวนตรา และชุดการ์ดที่ค้างอยู่ (ป้องกันการรีเฟรชเพื่อสุ่มใหม่)
   useEffect(() => {
     const saved = localStorage.getItem("user_summoning_emblems");
     setEmblems(saved ? Number(saved) : 0);
+
+    const pending = localStorage.getItem("user_emblem_pending_choices");
+    if (pending) {
+      try {
+        const parsed = JSON.parse(pending);
+        if (Array.isArray(parsed) && parsed.length === 3) {
+          setEmblemChoices(parsed);
+          setSelectedCardId(parsed[0]?.id ?? null);
+        }
+      } catch {
+        // ignore
+      }
+    }
   }, []);
 
   const action = useAction(fn, {
@@ -41,43 +55,59 @@ function Open() {
     },
   });
 
+  // Action เคลมการ์ดเข้าคลังฐานข้อมูลจริง
+  const claimAction = useAction(useServerFn(claimEmblem), {
+    success: (r) => {
+      // ล้างชุดการ์ดที่ล็อกไว้
+      localStorage.removeItem("user_emblem_pending_choices");
+      setEmblemChoices(null);
+      setSelectedCardId(null);
+      return r.isNew
+        ? `✨ ได้รับการ์ดใหม่! #${r.card.card_no} ${r.card.name} (+${r.pointsGained} SR Point)`
+        : `✨ ได้รับการ์ดซ้ำ #${r.card.card_no} ${r.card.name} (แปลงเป็น +${r.fragmentsGained} Fragment)`;
+    },
+  });
+
   const p = data?.profile;
   const opens = p ? p.free_opens + p.bonus_opens : 0;
   const rarity = result?.card.rarity as Rarity | undefined;
 
-  // กดปุ่มใช้อัญเชิญ (ต้องมียอดตราจริง)
+  // กดปุ่มใช้อัญเชิญ: หักตรา 1 ชิ้นทันที และล็อกการ์ด 3 ใบไว้
   function handleRollEmblem() {
     if (emblems <= 0) {
       alert("คุณไม่มีตราอัญเชิญ กรุณาไปซื้อที่ร้านค้า (ราคา 500 SR Point)");
       return;
     }
-
-    const allCards = (data?.cards ?? []).filter((c: any) => c.rarity !== "SSR");
-    let choices: any[] = [];
-
-    if (allCards.length >= 3) {
-      const shuffled = [...allCards].sort(() => 0.5 - Math.random());
-      choices = shuffled.slice(0, 3);
-    } else {
-      choices = [
-        { id: "c1", name: "จิบิผู้กล้าดาบแสง", rarity: "SR", image_url: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=300" },
-        { id: "c2", name: "จิบิจอมเวทมนตราดวงดาว", rarity: "UR", image_url: "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=300" },
-        { id: "c3", name: "จิบิมังกรทองบรรพกาล", rarity: "LSR", image_url: "https://images.unsplash.com/photo-1563089145-599997674d42?w=300" },
-      ];
+    if (emblemChoices) {
+      alert("คุณมีชุดการ์ดที่กำลังเลือกอยู่ กรุณากดเลือกการ์ด 1 ใบก่อนทำการสุ่มใหม่");
+      return;
     }
 
-    setEmblemChoices(choices);
-    setSelectedCardId(choices[0]?.id ?? null);
-  }
-
-  // กดยืนยันเลือกการ์ด 1 ใบ
-  function handleClaimEmblem() {
-    if (!selectedCardId) return;
+    // 1. หักตราอัญเชิญ 1 ชิ้นทันที
     const nextCount = Math.max(0, emblems - 1);
     setEmblems(nextCount);
     localStorage.setItem("user_summoning_emblems", String(nextCount));
-    alert("✨ อัญเชิญการ์ดสำเร็จ! การ์ดใบที่เลือกถูกส่งเข้าคลังเรียบร้อย");
-    setEmblemChoices(null);
+
+    // 2. สุ่ม 3 ใบ (กรอง SSR Limited ออก)
+    const normalCards = (data?.cards ?? []).filter((c: any) => c.rarity !== "SSR");
+    let choices: any[] = [];
+    if (normalCards.length >= 3) {
+      const shuffled = [...normalCards].sort(() => 0.5 - Math.random());
+      choices = shuffled.slice(0, 3);
+    } else {
+      choices = normalCards.slice(0, 3);
+    }
+
+    // 3. บันทึกและล็อกชุดการ์ดไว้ (ป้องกัน exploit กดสุ่มใหม่ฟรีเรื่อยๆ)
+    setEmblemChoices(choices);
+    setSelectedCardId(choices[0]?.id ?? null);
+    localStorage.setItem("user_emblem_pending_choices", JSON.stringify(choices));
+  }
+
+  // กดยืนยันเลือกการ์ด 1 ใบ
+  function handleClaimChoice() {
+    if (!selectedCardId) return;
+    claimAction.mutate({ cardId: selectedCardId });
   }
 
   return (
@@ -97,14 +127,14 @@ function Open() {
           </div>
           <Button
             onClick={handleRollEmblem}
-            disabled={emblems <= 0}
+            disabled={emblems <= 0 || Boolean(emblemChoices)}
             className={
-              emblems > 0
+              emblems > 0 && !emblemChoices
                 ? "gold-gradient text-black font-extrabold px-4"
                 : "bg-surface-2 text-muted-foreground font-semibold px-4 cursor-not-allowed"
             }
           >
-            {emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "ไม่มีตราอัญเชิญ"}
+            {emblemChoices ? "กำลังเลือกการ์ด..." : emblems > 0 ? "ใช้อัญเชิญ (1 ตรา)" : "ไม่มีตราอัญเชิญ"}
           </Button>
         </div>
 
@@ -112,7 +142,7 @@ function Open() {
         {emblemChoices && (
           <div className="mt-3 pt-3 border-t border-gold/30 space-y-3 animate-pop">
             <p className="text-xs font-bold text-center text-gold">
-              แตะเลือกการ์ดที่ชอบ 1 ใบ จาก 3 ใบด้านล่าง:
+              แตะเลือกการ์ดที่ชอบ 1 ใบ จาก 3 ใบด้านล่าง (หักตราไปแล้ว):
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -136,18 +166,13 @@ function Open() {
               })}
             </div>
 
-            <div className="flex gap-2 pt-1">
+            <div className="pt-1">
               <Button
-                className="flex-1 font-extrabold gold-gradient text-black"
-                onClick={handleClaimEmblem}
+                className="w-full font-extrabold gold-gradient text-black"
+                disabled={claimAction.isPending || !selectedCardId}
+                onClick={handleClaimChoice}
               >
-                ยืนยันเลือกใบนี้ (ใช้ 1 ตรา)
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => setEmblemChoices(null)}
-              >
-                ปิด
+                {claimAction.isPending ? "กำลังส่งการ์ดเข้าคลัง..." : "ยืนยันเลือกใบนี้ (รับเข้าคลัง)"}
               </Button>
             </div>
           </div>
