@@ -521,11 +521,11 @@ export const setAppTheme = createServerFn({ method: "POST" })
     return await pf.setAppTheme(context.userId, data.theme);
   });
 // ==================== API ตราอัญเชิญ ====================
-export const rollEmblem = createServerFn({ method: "POST" })
+export const buyEmblem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const g = await import("./game.server");
-    return await g.rollSummoningEmblem(context.userId);
+    return await g.buySummoningEmblem(context.userId);
   });
 
 export const claimEmblem = createServerFn({ method: "POST" })
