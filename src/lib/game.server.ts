@@ -778,22 +778,34 @@ export async function claimOnlineReward(userId: string) {
     return { awarded: false, points: 0, remaining: decision.remainingSec };
   }
 
-  // award — อัปเดตแบบ atomic: สำเร็จได้แค่ผู้เรียกเดียวต่อรอบ (กันหลายแท็บรับซ้ำ)
+    // award — อัปเดตแบบ atomic: สำเร็จได้แค่ผู้เรียกเดียวต่อรอบ (กันหลายแท็บรับซ้ำ)
   const { data: upd, error } = await supabaseAdmin
     .from("profiles")
     .update({
       online_reward_at: now.toISOString(),
-      sr_points: p.sr_points + ONLINE_REWARD_POINTS,
     })
     .eq("id", userId)
     .eq("online_reward_at", p.online_reward_at!)
-    .select("sr_points")
+    .select("id")
     .maybeSingle();
   if (error || !upd) {
     // แท็บ/อุปกรณ์อื่นรับไปก่อนแล้ว — ซิงก์ตัวนับใหม่
     return { awarded: false, points: 0, remaining: ONLINE_REWARD_INTERVAL };
   }
-  await log(userId, "online_reward", { points: ONLINE_REWARD_POINTS });
+
+  // ส่งเข้ากล่องจดหมาย พร้อมตั้งเวลาหมดอายุ 4 นาที (นับถอยหลัง Real-time)
+  const expiresAt = new Date(now.getTime() + 4 * 60 * 1000).toISOString();
+  await sendMail({
+    title: "🎁 รางวัลออนไลน์สะสม",
+    body: "คุณออนไลน์ครบ 4 นาที 20 วินาที! กรุณากดรับรางวัล 30 SR Point ภายใน 4 นาที ก่อนที่จดหมายจะหมดอายุ",
+    reward: { points: ONLINE_REWARD_POINTS },
+    targetUser: userId,
+    sender: "ระบบรางวัลออนไลน์",
+    kind: "gift",
+    expiresAt,
+  });
+
+  await log(userId, "online_reward_mail", { points: ONLINE_REWARD_POINTS });
   return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
 }
 // ==================== ระบบตราอัญเชิญ (Summoning Emblem) ====================
