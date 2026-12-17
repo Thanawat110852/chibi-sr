@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useGame, useAction } from "@/hooks/useGame";
 import {
   buyBackground,
+  buyEmblem,
   buyItem,
   claimDailyJigsaw,
   getPurchases,
@@ -57,6 +58,9 @@ function Shop() {
   const pick = useAction(useServerFn(selectBackground), {
     success: (r) => `เปลี่ยนพื้นหลังเป็น ${r.name}`,
   });
+  const buyEmblemAction = useAction(useServerFn(buyEmblem), {
+    success: () => "✨ ซื้อตราอัญเชิญสำเร็จ! ได้รับ 1 ตรา (หัก 500 SR Points เรียบร้อย)",
+  });
   const [giftMode, setGiftMode] = useState(false);
   const [friendId, setFriendId] = useState("");
 
@@ -64,7 +68,7 @@ function Shop() {
 
   return (
     <div className="space-y-4">
-            <div className="flex items-end justify-between">
+      <div className="flex items-end justify-between">
         <h1 className="text-xl font-extrabold">ร้านค้า SR Point</h1>
         <p className="inline-flex items-center gap-1 text-sm font-bold text-gold">
           <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-4 w-4 object-contain" alt="SR" />
@@ -72,7 +76,7 @@ function Shop() {
         </p>
       </div>
 
-                  <section className="panel flex items-center gap-3 p-4">
+      <section className="panel flex items-center gap-3 p-4">
         <img src="https://i.postimg.cc/NG4yMzPB/file-00000000a694821183c56263edef445b.png" className="h-9 w-9 object-contain" alt="Jigsaw" />
         <div className="flex-1">
           <h2 className="font-bold">รับ Jigsaw ฟรีรายวัน</h2>
@@ -88,7 +92,8 @@ function Shop() {
           {data.jigsawReady ? "รับเลย" : "รับแล้ววันนี้"}
         </Button>
       </section>
-            {/* สินค้าตราอัญเชิญ */}
+
+      {/* สินค้าตราอัญเชิญ */}
       <div className="panel flex items-center gap-4 p-4 border border-gold/40">
         <div className="text-3xl">🔮</div>
         <div className="flex-1">
@@ -98,21 +103,17 @@ function Shop() {
           </p>
           <p className="text-[10px] text-gold font-semibold">จำกัด 10 ครั้ง/วัน</p>
         </div>
-                <Button
-          disabled={data.profile.sr_points < 500}
-          onClick={() => {
-            const current = Number(localStorage.getItem("user_summoning_emblems") || "0");
-            const newCount = current + 1;
-            localStorage.setItem("user_summoning_emblems", String(newCount));
-            alert(`✨ ซื้อตราอัญเชิญสำเร็จ! ได้รับ 1 ตรา (ตอนนี้มีทั้งหมด ${newCount} ชิ้น)`);
-          }}
+        <Button
+          disabled={data.profile.sr_points < 500 || buyEmblemAction.isPending}
+          onClick={() => buyEmblemAction.mutate(undefined as never)}
           className="font-bold gold-gradient text-black"
-        >                 
+        >
           <span className="inline-flex items-center gap-1">
             <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> 500
           </span>
         </Button>
       </div>
+
       <section className="panel space-y-2 p-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold">🎀 ซื้อเป็นของขวัญให้เพื่อน (+15%)</h2>
@@ -159,7 +160,9 @@ function Shop() {
               }
               className="font-bold"
             >
-              <span className="inline-flex items-center gap-1"><img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> {price}</span>
+              <span className="inline-flex items-center gap-1">
+                <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> {price}
+              </span>
             </Button>
           </div>
         );
@@ -197,7 +200,9 @@ function Shop() {
                     disabled={buyBg.isPending || data.profile.sr_points < b.price}
                     onClick={() => buyBg.mutate({ key: b.key })}
                   >
-                    <span className="inline-flex items-center gap-1"><img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> {b.price}</span>                  
+                    <span className="inline-flex items-center gap-1">
+                      <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="h-3.5 w-3.5 object-contain" alt="SR" /> {b.price}
+                    </span>
                   </Button>
                 )}
               </div>
@@ -206,7 +211,6 @@ function Shop() {
       </section>
 
       <section className="panel p-4">
-
         <h2 className="text-sm font-bold">ประวัติการซื้อ</h2>
         <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
           {(history ?? []).length === 0 && <p>ยังไม่มีประวัติ</p>}
