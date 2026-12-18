@@ -943,9 +943,9 @@ export interface ChatMessage {
   id: string;
   userId: string;
   displayName: string;
-  avatarUrl: string | null;
-  masterBadge: boolean;
-  firstFinisher: boolean;
+  avatarUrl?: string | null;
+  masterBadge?: boolean;
+  firstFinisher?: boolean;
   message: string;
   createdAt: string;
 }
@@ -957,13 +957,13 @@ export async function getChatMessages(): Promise<ChatMessage[]> {
     .eq("key", "world_chat")
     .maybeSingle();
 
-  if (!data?.value || !Array.isArray(data.value)) return [];
+  if (!data || !Array.isArray(data.value)) return [];
   return data.value as ChatMessage[];
 }
 
 export async function sendChatMessage(userId: string, rawText: string) {
   const text = (rawText || "").trim();
-  if (!text) throw new Error("ข้อความต้องไม่ว่างเปล่า");
+  if (!text) throw new Error("กรุณาพิมพ์ข้อความ");
   if (text.length > 200) throw new Error("ข้อความยาวเกิน 200 ตัวอักษร");
 
   const p = await getProfileRaw(userId);
@@ -972,21 +972,23 @@ export async function sendChatMessage(userId: string, rawText: string) {
   const newMsg: ChatMessage = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     userId,
-    displayName: p.display_name || "ผู้เล่น",
-    avatarUrl: p.avatar_url || null,
-    masterBadge: p.master_badge || false,
-    firstFinisher: p.first_finisher || false,
+    displayName: p.display_name || "นักสะสมไร้นาม",
+    avatarUrl: p.avatar_url,
+    masterBadge: Boolean(p.master_badge),
+    firstFinisher: Boolean(p.first_finisher),
     message: text,
     createdAt: new Date().toISOString(),
   };
 
-  const updated = [...current, newMsg].slice(-50); // เก็บ 50 ข้อความล่าสุด
+  const updated = [...current.slice(-49), newMsg];
 
-  await supabaseAdmin.from("app_settings").upsert({
-    key: "world_chat",
-    value: updated as unknown as Json,
-    updated_at: new Date().toISOString(),
-  });
+  await supabaseAdmin
+    .from("app_settings")
+    .upsert({
+      key: "world_chat",
+      value: updated,
+      updated_at: new Date().toISOString(),
+    });
 
   return { ok: true, message: newMsg };
 }
