@@ -65,8 +65,8 @@ function Shell() {
               {p ? p.free_opens + p.bonus_opens : 0}
             </span>
             <OnlineReward />
-                 <Link to="/chat" className="rounded-full bg-surface-2 px-2 py-1 text-sm hover:bg-surface-3 transition-colors" title="แชทโลก">
-              💬
+            <OnlineReward />
+<Link to="/mail" className="relative rounded-full bg-surface-2 px-2 py-1">
             </Link>
             <Link to="/mail" className="relative rounded-full bg-surface-2 px-2 py-1">
               ✉️
