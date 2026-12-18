@@ -557,3 +557,72 @@ export const devSaveEmblemSettings = createServerFn({ method: "POST" })
     await d.assertDev(context.userId);
     return await d.saveEmblemSettings(context.userId, data);
   });
+// ==================== ระบบสุ่มสร้าง Lucky Code ====================
+export const devGenerateLuckyCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { max_uses: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await g.requireDeveloper(context.userId);
+
+    // สุ่มรหัส Lucky-XXXXXX (6 หลัก ตัวอักษรพิมพ์ใหญ่/ตัวเลข ไม่ซ้ำ)
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let randStr = "";
+    for (let i = 0; i < 6; i++) {
+      randStr += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const code = `Lucky-${randStr}`;
+
+    // สุ่มจำนวนประเภทรางวัล (1 รางวัล = 60%, 2 รางวัล = 30%, 3 รางวัล = 10%)
+    const roll = Math.random();
+    const count = roll < 0.6 ? 1 : roll < 0.9 ? 2 : 3;
+
+    // รายการรางวัลตามสเปก Lucky Code
+    const pool = [
+      { key: "points", weight: 30, min: 10, max: 500 },    // SR Points (10 - 500)
+      { key: "jigsaw", weight: 20, min: 20, max: 1000 },   // Jigsaw (20 - 1,000)
+      { key: "fragments", weight: 20, min: 20, max: 200 }, // Fragment (20 - 200)
+      { key: "opens", weight: 15, min: 1, max: 5 },        // สิทธิ์เปิดการ์ด (1 - 5)
+      { key: "lucky", weight: 10, min: 1, max: 3 },        // Lucky Ticket (1 - 3)
+      { key: "msr_packs", weight: 5, min: 1, max: 2 },     // MSR Pack (1 - 2)
+    ];
+
+    const available = [...pool];
+    const reward: Record<string, number> = {};
+
+    for (let i = 0; i < count; i++) {
+      if (available.length === 0) break;
+      const totalWeight = available.reduce((sum, item) => sum + item.weight, 0);
+      let r = Math.random() * totalWeight;
+      let chosenIndex = 0;
+      for (let j = 0; j < available.length; j++) {
+        r -= available[j]!.weight;
+        if (r <= 0) {
+          chosenIndex = j;
+          break;
+        }
+      }
+      const chosen = available.splice(chosenIndex, 1)[0]!;
+      const val = Math.floor(Math.random() * (chosen.max - chosen.min + 1)) + chosen.min;
+      reward[chosen.key] = val;
+    }
+
+    const maxUses = Math.max(1, Math.floor(data.max_uses || 1));
+    const { error } = await supabaseAdmin.from("redeem_codes").insert({
+      code,
+      max_uses: maxUses,
+      reward: reward as never,
+    });
+    if (error) throw new Error("สร้างโค้ดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+
+    const rewardText = g.rewardText(reward as never);
+    await g.devLog(context.userId, "lucky_code_generate", { code, reward: rewardText, max_uses: maxUses });
+
+    return {
+      ok: true,
+      code,
+      rewardText,
+      max_uses: maxUses,
+    };
+  });
