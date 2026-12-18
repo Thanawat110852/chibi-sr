@@ -887,3 +887,54 @@ export async function claimSummoningEmblem(userId: string, selectedCardId: strin
   await log(userId, "emblem_claim", { card_id: card.id, name: card.name, rarity: card.rarity, isNew });
   return { ok: true, card, isNew, pointsGained, fragmentsGained };
 }
+// ==================== ระบบห้องแชทรวมโลก ====================
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  masterBadge?: boolean;
+  firstFinisher?: boolean;
+  message: string;
+  createdAt: string;
+}
+
+export async function getChatMessages(): Promise<ChatMessage[]> {
+  const { data } = await supabaseAdmin
+    .from("app_settings")
+    .select("value")
+    .eq("key", "world_chat")
+    .maybeSingle();
+
+  if (!data || !Array.isArray(data.value)) return [];
+  return data.value as ChatMessage[];
+}
+
+export async function sendChatMessage(userId: string, rawText: string) {
+  const text = (rawText ?? "").trim();
+  if (!text) throw new Error("กรุณากรอกข้อความ");
+  if (text.length > 200) throw new Error("ข้อความยาวเกิน 200 ตัวอักษร");
+
+  const profile = await getProfileRaw(userId);
+  const current = await getChatMessages();
+
+  const newMsg: ChatMessage = {
+    id: crypto.randomUUID(),
+    userId,
+    displayName: profile.display_name || "นักสะสม",
+    avatarUrl: profile.avatar_url || null,
+    masterBadge: !!profile.master_badge,
+    firstFinisher: !!profile.first_finisher,
+    message: text,
+    createdAt: new Date().toISOString(),
+  };
+
+  // เก็บล่าสุด 50 ข้อความ
+  const updated = [...current, newMsg].slice(-100);
+
+  await supabaseAdmin
+    .from("app_settings")
+    .upsert({ key: "world_chat", value: updated, updated_at: new Date().toISOString() }, { onConflict: "key" });
+
+  return { ok: true, message: newMsg };
+}
