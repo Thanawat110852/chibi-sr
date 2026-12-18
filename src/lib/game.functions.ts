@@ -561,8 +561,10 @@ export const getChatMessages = createServerFn({ method: "GET" })
 
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { message: string }) => d)
+  .inputValidator((data: { message: string }) => data)
   .handler(async ({ data, context }) => {
+    const { assertNotBanned } = await import("./profile.server");
+    await assertNotBanned(context.userId);
     const g = await import("./game.server");
     return await g.sendChatMessage(context.userId, data.message);
   });
