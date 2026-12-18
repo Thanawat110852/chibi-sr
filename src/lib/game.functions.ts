@@ -551,3 +551,18 @@ export const sendChatMessage = createServerFn({ method: "POST" })
     await g.assertNotBanned(context.userId);
     return await g.sendChatMessage(context.userId, data.message);
   });
+// ==================== API แชทโลก ====================
+export const getChatMessages = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const g = await import("./game.server");
+    return await g.getChatMessages();
+  });
+
+export const sendChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { message: string }) => d)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    return await g.sendChatMessage(context.userId, data.message);
+  });
