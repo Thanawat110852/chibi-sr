@@ -14,6 +14,7 @@ import {
   devBan,
   devUnban,
   devResetPlayer,
+  devGenerateLuckyCode,
 } from "@/lib/dev.functions";
 import type { Rarity } from "@/lib/game-data";
 import {
@@ -60,6 +61,14 @@ function Dev() {
   const [newCode, setNewCode] = useState({ code: "", uses: 10, opens: 1, points: 0 });
   const [mail, setMail] = useState({ title: "", body: "", opens: 0, points: 0 });
 
+  // Lucky Code Generator State
+  const [luckyUses, setLuckyUses] = useState(1);
+  const [lastLucky, setLastLucky] = useState<{ code: string; rewardText: string; max_uses: number } | null>(null);
+  const generateLucky = useAction(useServerFn(devGenerateLuckyCode), {
+    success: (r) => `สร้าง ${r.code} สำเร็จ! [${r.rewardText}]`,
+    onDone: (r) => setLastLucky(r),
+  });
+
   if (error) return <p className="panel p-6 text-center text-sm">ต้องยืนยันรหัสผู้พัฒนาในหน้าโปรไฟล์ก่อน</p>;
   if (!data) return <p className="py-20 text-center text-muted-foreground">กำลังโหลด…</p>;
 
@@ -76,71 +85,77 @@ function Dev() {
       <DevRoyale />
       <DevCardDrops cards={data.cards} />
       <DevMaintenance />
-      
-      {/* กล่องควบคุมตราอัญเชิญ */}
-      <section className="panel space-y-3 p-4">
-        <h2 className="text-sm font-bold text-gold">🔮 Summoning Emblem Manager</h2>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <label className="text-muted-foreground">ราคาจำหน่าย (SR Point)</label>
-            <Input type="number" defaultValue={500} id="emblem-price-input" className="h-8 mt-1" />
-          </div>
-          <div>
-            <label className="text-muted-foreground">โควตาซื้อต่อวัน (ชิ้น)</label>
-            <Input type="number" defaultValue={10} id="emblem-limit-input" className="h-8 mt-1" />
-          </div>
-          <div>
-            <label className="text-muted-foreground">โอกาสออกใบใหม่ (%)</label>
-            <Input type="number" defaultValue={60} id="emblem-rate-input" className="h-8 mt-1" />
-          </div>
-          <div className="flex items-end">
-            <Button
-              className="h-8 w-full font-bold gold-gradient text-black"
-              onClick={() => alert("บันทึกการตั้งค่าแล้ว")}
+
+      {/* 🎲 Lucky Code Generator */}
+      <section className="panel space-y-3 p-4 border border-gold/40 bg-surface-1/90">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-gold flex items-center gap-1.5">
+            <span>🎲</span> Lucky Code Generator (สุ่มโค้ดรางวัล)
+          </h2>
+          <span className="text-[10px] text-muted-foreground">สุ่ม 1–3 รางวัล</span>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          สร้างโค้ดรูปแบบ <span className="text-gold font-bold">Lucky-XXXXXX</span> สุ่มรางวัลเข้าโค้ดอัตโนมัติ (SR Point, Jigsaw, Fragment, ตั๋วเปิดการ์ด, MSR Pack, Lucky Ticket)
+        </p>
+
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <label className="text-[10px] text-muted-foreground">จำนวนคนที่แลกได้</label>
+            <select
+              value={luckyUses}
+              onChange={(e) => setLuckyUses(Number(e.target.value))}
+              className="w-full h-8 mt-1 rounded bg-surface-2 px-2 text-xs border border-border"
             >
-              บันทึกการตั้งค่า
+              <option value={1}>1 คน (แจกรายบุคคล)</option>
+              <option value={5}>5 คน</option>
+              <option value={10}>10 คน</option>
+              <option value={50}>50 คน</option>
+              <option value={100}>100 คน</option>
+              <option value={9999}>ไม่จำกัด (แจกทุกคน)</option>
+            </select>
+          </div>
+
+          <div className="flex items-end pt-4">
+            <Button
+              className="h-8 font-bold gold-gradient text-black"
+              disabled={generateLucky.isPending}
+              onClick={() => generateLucky.mutate({ max_uses: luckyUses })}
+            >
+              {generateLucky.isPending ? "กำลังสุ่ม..." : "🎲 สุ่มสร้าง Lucky Code"}
             </Button>
           </div>
         </div>
-      </section>
-      
-      <section className="className p-4">
-        <h2 className="text-sm font-bold">อัตราการออก / Fragment</h2>
-        <div className="mt-2 space-y-2">
-          {data.rates.map((r) => (
-            <RateRow
-              key={r.rarity}
-              row={r}
-              onSave={(v) => setRate.mutate({ ...v, rarity: r.rarity as Rarity })}
-            />
-          ))}
-        </div>
-      </section>
 
-      <section className="panel p-4">
-        <h2 className="text-sm font-bold">ราคาสินค้า</h2>
-        <div className="mt-2 space-y-2">
-          {data.shop.map((s) => (
-            <div key={s.code} className="flex items-center gap-2 text-xs">
-              <span className="flex-1">{s.name}</span>
-              <Input
-                type="number"
-                defaultValue={s.price}
-                className="h-8 w-24"
-                onBlur={(e) =>
-                  setShop.mutate({ code: s.code, price: Number(e.target.value), enabled: s.enabled })
-                }
-              />
-              <Button size="sm" variant="secondary" onClick={() => setShop.mutate({ code: s.code, price: s.price, enabled: !s.enabled })}>
-                {s.enabled ? "เปิด" : "ปิด"}
+        {lastLucky && (
+          <div className="rounded-lg border border-gold/60 bg-gold/10 p-3 text-xs space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-gold font-extrabold text-sm tracking-wider">{lastLucky.code}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="h-6 text-[10px] font-bold"
+                onClick={() => {
+                  navigator.clipboard?.writeText(lastLucky.code);
+                  alert(`คัดลอกรหัส ${lastLucky.code} เรียบร้อย!`);
+                }}
+              >
+                📋 คัดลอกโค้ด
               </Button>
             </div>
-          ))}
-        </div>
+            <p className="text-muted-foreground text-[11px]">
+              🎁 รางวัลที่บรรจุ: <span className="text-foreground font-semibold">{lastLucky.rewardText}</span>
+            </p>
+            <p className="text-muted-foreground text-[10px]">
+              👥 โควตาสิทธิ์แลก: {lastLucky.max_uses >= 9999 ? "ไม่จำกัด" : `${lastLucky.max_uses} คน`}
+            </p>
+          </div>
+        )}
       </section>
 
+      {/* โค้ดกิจกรรมปกติ */}
       <section className="panel space-y-2 p-4">
-        <h2 className="text-sm font-bold">สร้างโค้ดกิจกรรม</h2>
+        <h2 className="text-sm font-bold">สร้างโค้ดกิจกรรมทั่วไป</h2>
         <div className="grid grid-cols-2 gap-2">
           <Input placeholder="โค้ด (ว่าง = สุ่ม)" onChange={(e) => setNewCode({ ...newCode, code: e.target.value })} />
           <Input type="number" placeholder="จำนวนครั้ง" value={newCode.uses} onChange={(e) => setNewCode({ ...newCode, uses: Number(e.target.value) })} />
@@ -174,6 +189,7 @@ function Dev() {
         </div>
       </section>
 
+      {/* ส่งจดหมาย */}
       <section className="panel space-y-2 p-4">
         <h2 className="text-sm font-bold">ส่งจดหมายถึงผู้เล่นทุกคน</h2>
         <Input placeholder="หัวข้อ" onChange={(e) => setMail({ ...mail, title: e.target.value })} />
@@ -196,6 +212,7 @@ function Dev() {
         </Button>
       </section>
 
+      {/* ผู้เล่น */}
       <section className="panel p-4">
         <h2 className="text-sm font-bold">ผู้เล่น ({data.players.length})</h2>
         <div className="mt-2 space-y-2 text-[11px]">
@@ -226,6 +243,7 @@ function Dev() {
         </div>
       </section>
 
+      {/* บันทึกกิจกรรม */}
       <section className="panel p-4">
         <h2 className="text-sm font-bold">บันทึกกิจกรรมล่าสุด</h2>
         <div className="mt-2 max-h-64 space-y-1 overflow-y-auto text-[10px] text-muted-foreground">
@@ -236,32 +254,6 @@ function Dev() {
           ))}
         </div>
       </section>
-    </div>
-  );
-}
-
-function RateRow({
-  row,
-  onSave,
-}: {
-  row: { rarity: string; rate: number; fragment_value: number; exchange_cost: number; enabled: boolean };
-  onSave: (v: { rate: number; fragment_value: number; exchange_cost: number; enabled: boolean }) => void;
-}) {
-  const [v, setV] = useState({
-    rate: Number(row.rate),
-    fragment_value: row.fragment_value,
-    exchange_cost: row.exchange_cost,
-    enabled: row.enabled,
-  });
-  return (
-    <div className="flex items-center gap-1.5 text-[11px]">
-      <span className="w-9 font-bold">{row.rarity}</span>
-      <Input className="h-8" type="number" value={v.rate} onChange={(e) => setV({ ...v, rate: Number(e.target.value) })} />
-      <Input className="h-8" type="number" value={v.fragment_value} onChange={(e) => setV({ ...v, fragment_value: Number(e.target.value) })} />
-      <Input className="h-8" type="number" value={v.exchange_cost} onChange={(e) => setV({ ...v, exchange_cost: Number(e.target.value) })} />
-      <Button size="sm" onClick={() => onSave(v)}>
-        บันทึก
-      </Button>
     </div>
   );
 }
