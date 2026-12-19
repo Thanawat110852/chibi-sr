@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getRanking } from "@/lib/game.functions";
 import { Avatar } from "@/components/Avatar";
-import { TOTAL_CARDS } from "@/lib/game-data";
+import { formatOnlineDuration, onlineRank, TOTAL_CARDS } from "@/lib/game-data";
 
 export const Route = createFileRoute("/_authenticated/ranking")({
   head: () => ({
@@ -42,6 +42,10 @@ function Ranking() {
             <p className="font-bold">{p.cards}/{TOTAL_CARDS} ใบ</p>
             <p className="text-muted-foreground">
               MSR {p.msr} · <img src="https://i.postimg.cc/TwMgX57z/file-0000000066508211bc3473ead4535672.png" className="inline-block h-3 w-3 object-contain align-middle" alt="SR" /> {p.sr_points}
+            </p>
+            <p className="text-muted-foreground">
+              {onlineRank(Math.floor((p.online_seconds ?? 0) / 60)).name} ·{" "}
+              {formatOnlineDuration(p.online_seconds ?? 0)}
             </p>
           </div>
         </div>

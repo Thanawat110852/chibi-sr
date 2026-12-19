@@ -15,7 +15,14 @@ import {
   updateName,
   uploadAvatar,
 } from "@/lib/game.functions";
-import { APP_THEMES, BADGES, JIGSAW_PER_POINT, TOTAL_CARDS } from "@/lib/game-data";
+import {
+  APP_THEMES,
+  BADGES,
+  formatOnlineDuration,
+  JIGSAW_PER_POINT,
+  onlineRank,
+  TOTAL_CARDS,
+} from "@/lib/game-data";
 import { devLogin } from "@/lib/dev.functions";
 import { Avatar } from "@/components/Avatar";
 import { Button } from "@/components/ui/button";
@@ -124,6 +131,60 @@ function Profile() {
           </p>
         )}
       </section>
+
+      {(() => {
+        const onlineSeconds = p.online_seconds ?? 0;
+        const todaySeconds = p.online_seconds_today ?? 0;
+        const points = Math.min(3000, Math.floor(onlineSeconds / 60));
+        const rank = onlineRank(points);
+        const rankPoints = points - rank.min;
+        const earnedStars = rank.rank === 10 ? 3 : Math.min(3, Math.floor(rankPoints / 100));
+        const progressPoints = rank.rank === 10 ? 300 : rankPoints % 300;
+        const progressPercent =
+          rank.rank === 10 ? 100 : Math.min(100, Math.round((progressPoints / 300) * 100));
+        return (
+          <section className="panel space-y-3 p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[11px] text-muted-foreground">Rank {rank.rank} · Online Rank</p>
+                <h2 className="text-lg font-extrabold text-gold">{rank.name}</h2>
+              </div>
+              <div className="text-right text-sm font-bold">
+                {[0, 1, 2].map((star) => (
+                  <span key={star} className={star < earnedStars ? "text-gold" : "text-muted"}>
+                    ★
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+              <div className="h-full rounded-full bg-gold" style={{ width: `${progressPercent}%` }} />
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-center text-[11px]">
+              <div className="rounded-lg bg-surface-2 p-2">
+                <p className="text-base font-bold">{points.toLocaleString()}</p>
+                <p className="text-muted-foreground">แต้มรวม</p>
+              </div>
+              <div className="rounded-lg bg-surface-2 p-2">
+                <p className="font-bold">{formatOnlineDuration(todaySeconds)}</p>
+                <p className="text-muted-foreground">ออนไลน์วันนี้</p>
+              </div>
+              <div className="rounded-lg bg-surface-2 p-2">
+                <p className="font-bold">{formatOnlineDuration(onlineSeconds)}</p>
+                <p className="text-muted-foreground">ออนไลน์รวม</p>
+              </div>
+              <div className="rounded-lg bg-surface-2 p-2">
+                <p className="font-bold">{p.diamonds.toLocaleString()}</p>
+                <p className="text-muted-foreground">Coins</p>
+              </div>
+            </div>
+            <p className="text-center text-[11px] text-muted-foreground">
+              Progress {progressPercent}% ·{" "}
+              {rank.rank === 10 ? "ถึงแรงค์สูงสุดแล้ว" : `อีก ${rank.max - points} แต้มถึงแรงค์ถัดไป`}
+            </p>
+          </section>
+        );
+      })()}
 
       <section className="panel space-y-2 p-4">
         <h2 className="text-sm font-bold">🌈 สีพื้นหลังของแอป</h2>

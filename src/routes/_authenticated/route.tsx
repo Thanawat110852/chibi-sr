@@ -1,9 +1,11 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useGame } from "@/hooks/useGame";
 import { OnlineReward } from "@/components/OnlineReward";
+import { heartbeatOnline } from "@/lib/game.functions";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -29,6 +31,7 @@ function Shell() {
   const { data } = useGame();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const heartbeat = useServerFn(heartbeatOnline);
   const p = data?.profile;
 
   const theme = p?.app_theme ?? "classic";
@@ -36,6 +39,36 @@ function Shell() {
     document.documentElement.setAttribute("data-app-theme", theme);
     return () => document.documentElement.removeAttribute("data-app-theme");
   }, [theme]);
+
+  useEffect(() => {
+    const ping = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const result = await heartbeat();
+        qc.setQueryData<typeof data>(["state"], (current) =>
+          current
+            ? {
+                ...current,
+                profile: {
+                  ...current.profile,
+                  online_seconds: result.online_seconds,
+                  online_seconds_today: result.online_seconds_today,
+                },
+              }
+            : current,
+        );
+      } catch (error) {
+        console.error("Online time heartbeat failed", error);
+      }
+    };
+    void ping();
+    const timer = setInterval(() => void ping(), 30_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [heartbeat, qc]);
 
   async function signOut() {
     await qc.cancelQueries();

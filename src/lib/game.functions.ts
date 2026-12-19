@@ -356,7 +356,7 @@ export const getRanking = createServerFn({ method: "GET" })
     const { tierName } = await import("./game-data");
         const { data: profiles } = await supabaseAdmin
       .from("profiles")
-      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher, title, badges, friend_id")
+      .select("id, display_name, avatar_url, sr_points, master_badge, first_finisher, title, badges, friend_id, online_seconds")
       .limit(100000);
     const { data: owned } = await supabaseAdmin
       .from("user_cards")
@@ -510,6 +510,13 @@ export const claimOnlineReward = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const g = await import("./game.server");
     return await g.claimOnlineReward(context.userId);
+  });
+
+export const heartbeatOnline = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.heartbeatOnline(context.userId);
   });
 
 /** ===== สีพื้นหลังของแอป — บันทึกตามบัญชีผู้เล่น ===== */
