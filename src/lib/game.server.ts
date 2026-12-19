@@ -1,6 +1,17 @@
+import { randomInt } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Rarity } from "./game-data";
-import { DISCOVERY_RARITIES, JIGSAW_PER_POINT, MISSIONS, TOTAL_CARDS, ONLINE_REWARD_INTERVAL, ONLINE_REWARD_POINTS, tierName, titleFromBadges } from "./game-data";
+import {
+  DISCOVERY_RARITIES,
+  JIGSAW_PER_POINT,
+  MISSIONS,
+  RARITIES,
+  TOTAL_CARDS,
+  ONLINE_REWARD_INTERVAL,
+  ONLINE_REWARD_POINTS,
+  tierName,
+  titleFromBadges,
+} from "./game-data";
 import { onlineRewardDecision } from "./online-reward";
 
 export type Reward = {
@@ -826,82 +837,217 @@ export async function heartbeatOnline(userId: string) {
 
 // ==================== ระบบตราอัญเชิญ (Summoning Emblem) ====================
 
-// 1. ระบบซื้อตราอัญเชิญ (หัก 500 SR Point จากฐานข้อมูลจริง)
-export async function buySummoningEmblem(userId: string) {
-  const p = await getProfileRaw(userId);
-  if (p.sr_points < 500) {
-    throw new Error("SR Point ไม่เพียงพอ (ต้องการ 500 แต้ม)");
-  }
-  await supabaseAdmin
-    .from("profiles")
-    .update({ sr_points: p.sr_points - 500 })
-    .eq("id", userId);
+type EmblemCard = {
+  id: string;
+  card_no: number;
+  name: string;
+  rarity: Rarity;
+  image_url: string;
+};
 
-  await log(userId, "buy_emblem", { price: 500 });
-  return { ok: true, remainingPoints: p.sr_points - 500 };
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
 }
 
-// 2. ระบบเคลมการ์ดเข้าคลังจริง
-export async function claimSummoningEmblem(userId: string, selectedCardId: string) {
-  const { data: card } = await supabaseAdmin
-    .from("cards")
-    .select("*")
-    .eq("id", selectedCardId)
-    .maybeSingle();
-
-  if (!card || card.rarity === "SSR") {
-    throw new Error("การ์ดไม่ถูกต้อง หรือเป็น SSR Limited");
+function parseEmblemChoices(value: unknown): EmblemCard[] | null {
+  const choices = asRecord(value)?.["choices"];
+  if (choices === null) return null;
+  if (!Array.isArray(choices) || choices.length !== 3) {
+    throw new Error("ข้อมูลชุดการ์ดอัญเชิญไม่ถูกต้อง");
   }
 
-  // ตรวจสอบว่าเคยมีการ์ดใบนี้หรือยัง
-  const { data: owned } = await supabaseAdmin
-    .from("user_cards")
-    .select("copies")
-    .eq("user_id", userId)
-    .eq("card_id", card.id)
-    .maybeSingle();
+  return choices.map((choice) => {
+    const card = asRecord(choice);
+    if (
+      !card ||
+      typeof card["id"] !== "string" ||
+      typeof card["card_no"] !== "number" ||
+      typeof card["name"] !== "string" ||
+      typeof card["rarity"] !== "string" ||
+      !RARITIES.includes(card["rarity"] as Rarity) ||
+      typeof card["image_url"] !== "string"
+    ) {
+      throw new Error("ข้อมูลการ์ดอัญเชิญไม่ถูกต้อง");
+    }
 
-  let isNew = false;
-  let pointsGained = 0;
-  let fragmentsGained = 0;
+    return {
+      id: card["id"],
+      card_no: card["card_no"],
+      name: card["name"],
+      rarity: card["rarity"] as Rarity,
+      image_url: card["image_url"],
+    };
+  });
+}
 
-  if (owned) {
-    // การ์ดซ้ำ -> เพิ่ม copies + แจก Fragment ตามระดับความหายาก
-    const { data: rate } = await supabaseAdmin
-      .from("drop_rates")
-      .select("fragment_value")
-      .eq("rarity", card.rarity)
-      .maybeSingle();
-    fragmentsGained = rate?.fragment_value ?? 1;
+export async function rollDiamondGacha(userId: string) {
+  await assertNotBanned(userId);
 
-    await supabaseAdmin
-      .from("user_cards")
-      .update({ copies: owned.copies + 1 })
-      .eq("user_id", userId)
-      .eq("card_id", card.id);
+  let rewardType: "card" | "msr_tickets" | "fragments";
+  let rarity: Rarity | undefined;
+  let amount = 1;
 
-    const p = await getProfileRaw(userId);
-    await supabaseAdmin
-      .from("profiles")
-      .update({ fragments: p.fragments + fragmentsGained })
-      .eq("id", userId);
+  const rewardRoll = randomInt(100);
+  if (rewardRoll < 70) {
+    rewardType = "card";
+    const rarityRoll = randomInt(100);
+    rarity =
+      rarityRoll < 40
+        ? "UR"
+        : rarityRoll < 70
+          ? "LSR"
+          : rarityRoll < 90
+            ? "MSR"
+            : rarityRoll < 97
+              ? "TSR"
+              : "OSR";
+  } else if (rewardRoll < 85) {
+    rewardType = "msr_tickets";
   } else {
-    // การ์ดใหม่ -> บันทึกเข้า user_cards + แจกแต้ม SR Point ตามการ์ด
-    isNew = true;
-    pointsGained = card.points ?? 0;
-    await supabaseAdmin
-      .from("user_cards")
-      .insert({ user_id: userId, card_id: card.id });
-
-    const p = await getProfileRaw(userId);
-    await supabaseAdmin
-      .from("profiles")
-      .update({ sr_points: p.sr_points + pointsGained })
-      .eq("id", userId);
+    rewardType = "fragments";
+    amount = 50;
   }
 
-  await log(userId, "emblem_claim", { card_id: card.id, name: card.name, rarity: card.rarity, isNew });
-  return { ok: true, card, isNew, pointsGained, fragmentsGained };
+  const { data, error } = await supabaseAdmin.rpc("premium_gacha_claim", {
+    _user_id: userId,
+    _cost: 1,
+    _reward_type: rewardType,
+    _amount: amount,
+    ...(rarity ? { _rarity: rarity } : {}),
+  });
+  if (error) throw error;
+
+  const result = asRecord(data);
+  if (!result || typeof result["reward_type"] !== "string") {
+    throw new Error("ผลการสุ่มเพชรไม่ถูกต้อง");
+  }
+
+  if (result["reward_type"] === "card") {
+    const card = asRecord(result["card"]);
+    if (
+      !card ||
+      typeof card["id"] !== "string" ||
+      typeof card["card_no"] !== "number" ||
+      typeof card["name"] !== "string" ||
+      typeof card["rarity"] !== "string" ||
+      !RARITIES.includes(card["rarity"] as Rarity) ||
+      typeof card["image_url"] !== "string" ||
+      typeof card["copies"] !== "number"
+    ) {
+      throw new Error("ข้อมูลการ์ดจากตู้เพชรไม่ถูกต้อง");
+    }
+
+    return {
+      title: "✨ ได้รับการ์ดพรีเมียม!",
+      type: "card" as const,
+      card: {
+        id: card["id"],
+        card_no: card["card_no"],
+        name: card["name"],
+        rarity: card["rarity"] as Rarity,
+        image_url: card["image_url"],
+      },
+      isNew: card["copies"] === 1,
+    };
+  }
+
+  if (result["reward_type"] === "msr_tickets") {
+    return {
+      title: "🎁 ได้รับรางวัลพิเศษ!",
+      type: "reward" as const,
+      rewardIcon: "🎁",
+      message: "ได้รับ MSR Special Pack 1 ใบ!",
+    };
+  }
+
+  if (result["reward_type"] === "fragments") {
+    return {
+      title: "🎁 ได้รับรางวัลพิเศษ!",
+      type: "reward" as const,
+      rewardIcon: "🧩",
+      message: "ได้รับ 50 Fragments!",
+    };
+  }
+
+  throw new Error("ได้รับประเภทรางวัลที่ไม่รองรับจากตู้เพชร");
+}
+
+export async function getPendingEmblemChoices(userId: string) {
+  await assertNotBanned(userId);
+  const { data, error } = await supabaseAdmin.rpc("get_summoning_emblem_choices", {
+    _user_id: userId,
+  });
+  if (error) throw error;
+  return { choices: parseEmblemChoices(data) };
+}
+
+export async function rollSummoningEmblem(userId: string) {
+  await assertNotBanned(userId);
+  const { data, error } = await supabaseAdmin.rpc("roll_summoning_emblem", {
+    _user_id: userId,
+  });
+  if (error) throw error;
+
+  const remaining = asRecord(data)?.["remaining"];
+  const choices = parseEmblemChoices(data);
+  if (!choices || typeof remaining !== "number") {
+    throw new Error("ไม่สามารถสุ่มชุดการ์ดอัญเชิญได้");
+  }
+  return { choices, remaining };
+}
+
+// การซื้อตราและการหักแต้มดำเนินการใน RPC แบบ transaction
+export async function buySummoningEmblem(userId: string) {
+  await assertNotBanned(userId);
+  const { data, error } = await supabaseAdmin.rpc("purchase_summoning_emblem", {
+    _user_id: userId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+// การเลือกการ์ดต้องอยู่ในชุดที่สร้างและล็อกไว้บนเซิร์ฟเวอร์
+export async function claimSummoningEmblem(userId: string, selectedCardId: string) {
+  await assertNotBanned(userId);
+  const { data, error } = await supabaseAdmin.rpc("claim_summoning_emblem", {
+    _user_id: userId,
+    _card_id: selectedCardId,
+  });
+  if (error) throw error;
+
+  const result = asRecord(data);
+  const card = asRecord(result?.["card"]);
+  if (
+    !result ||
+    !card ||
+    typeof card["id"] !== "string" ||
+    typeof card["card_no"] !== "number" ||
+    typeof card["name"] !== "string" ||
+    typeof card["rarity"] !== "string" ||
+    !RARITIES.includes(card["rarity"] as Rarity) ||
+    typeof card["image_url"] !== "string" ||
+    typeof result["isNew"] !== "boolean" ||
+    typeof result["pointsGained"] !== "number" ||
+    typeof result["fragmentsGained"] !== "number"
+  ) {
+    throw new Error("ผลการรับการ์ดอัญเชิญไม่ถูกต้อง");
+  }
+
+  return {
+    ok: true,
+    card: {
+      id: card["id"],
+      card_no: card["card_no"],
+      name: card["name"],
+      rarity: card["rarity"] as Rarity,
+      image_url: card["image_url"],
+    },
+    isNew: result["isNew"],
+    pointsGained: result["pointsGained"],
+    fragmentsGained: result["fragmentsGained"],
+  };
 }
 // ==================== ระบบห้องแชทรวมโลก ====================
 export interface ChatMessage {

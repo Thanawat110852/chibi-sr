@@ -99,17 +99,13 @@ function Shop() {
         <div className="flex-1">
           <h2 className="font-bold text-gold">ตราอัญเชิญ (Summoning Emblem)</h2>
           <p className="text-[11px] text-muted-foreground">
-            ใช้สุ่มเลือกการ์ด 1 ใน 3 ใบ (โอกาสการ์ดใหม่ 60% / ซ้ำ 40%)
+            สุ่มการ์ดที่ไม่ใช่ SSR 3 ใบ แล้วเลือกเข้าคลังได้ 1 ใบ
           </p>
           <p className="text-[10px] text-gold font-semibold">จำกัด 10 ครั้ง/วัน</p>
         </div>
         <Button
           disabled={data.profile.sr_points < 500 || buyEmblemAction.isPending}
-          onClick={() => {
-            const current = Number(localStorage.getItem("user_summoning_emblems") || "0");
-            localStorage.setItem("user_summoning_emblems", String(current + 1));
-            buyEmblemAction.mutate(undefined as never);
-          }}
+          onClick={() => buyEmblemAction.mutate(undefined as never)}
           className="font-bold gold-gradient text-black"
         >
           <span className="inline-flex items-center gap-1">

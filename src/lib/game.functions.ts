@@ -528,6 +528,27 @@ export const setAppTheme = createServerFn({ method: "POST" })
     return await pf.setAppTheme(context.userId, data.theme);
   });
 // ==================== API ตราอัญเชิญ ====================
+export const rollDiamondGacha = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.rollDiamondGacha(context.userId);
+  });
+
+export const getPendingEmblemChoices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.getPendingEmblemChoices(context.userId);
+  });
+
+export const rollEmblemChoices = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.rollSummoningEmblem(context.userId);
+  });
+
 export const buyEmblem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

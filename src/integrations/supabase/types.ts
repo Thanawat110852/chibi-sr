@@ -600,6 +600,7 @@ export type Database = {
           online_seconds_today: number
           online_today_date: string | null
           sr_points: number
+          summoning_emblems: number
           title: string
           transfer_tickets: number
           tsr_tickets: number
@@ -636,6 +637,7 @@ export type Database = {
           online_seconds_today?: number
           online_today_date?: string | null
           sr_points?: number
+          summoning_emblems?: number
           title?: string
           transfer_tickets?: number
           tsr_tickets?: number
@@ -671,6 +673,7 @@ export type Database = {
           online_seconds_today?: number
           online_today_date?: string | null
           sr_points?: number
+          summoning_emblems?: number
           title?: string
           transfer_tickets?: number
           tsr_tickets?: number
@@ -1354,6 +1357,22 @@ export type Database = {
           _reward_type: string
           _user_id: string
         }
+        Returns: Json
+      }
+      purchase_summoning_emblem: {
+        Args: { _user_id: string }
+        Returns: Json
+      }
+      get_summoning_emblem_choices: {
+        Args: { _user_id: string }
+        Returns: Json
+      }
+      roll_summoning_emblem: {
+        Args: { _user_id: string }
+        Returns: Json
+      }
+      claim_summoning_emblem: {
+        Args: { _card_id: string; _user_id: string }
         Returns: Json
       }
       revert_trade: { Args: { _trade_id: string }; Returns: Json }
