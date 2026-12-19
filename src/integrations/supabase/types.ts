@@ -593,6 +593,12 @@ export type Database = {
           master_badge: boolean
           msr_tickets: number
           online_reward_at: string | null
+          online_last_heartbeat: string | null
+          online_rewarded_ranks: number
+          online_rewarded_stars: number
+          online_seconds: number
+          online_seconds_today: number
+          online_today_date: string | null
           sr_points: number
           title: string
           transfer_tickets: number
@@ -623,6 +629,12 @@ export type Database = {
           master_badge?: boolean
           msr_tickets?: number
           online_reward_at?: string | null
+          online_last_heartbeat?: string | null
+          online_rewarded_ranks?: number
+          online_rewarded_stars?: number
+          online_seconds?: number
+          online_seconds_today?: number
+          online_today_date?: string | null
           sr_points?: number
           title?: string
           transfer_tickets?: number
@@ -652,6 +664,12 @@ export type Database = {
           master_badge?: boolean
           msr_tickets?: number
           online_reward_at?: string | null
+          online_last_heartbeat?: string | null
+          online_rewarded_ranks?: number
+          online_rewarded_stars?: number
+          online_seconds?: number
+          online_seconds_today?: number
+          online_today_date?: string | null
           sr_points?: number
           title?: string
           transfer_tickets?: number
@@ -1255,6 +1273,10 @@ export type Database = {
       award_diamonds: {
         Args: { _amount: number; _user_id: string }
         Returns: number
+      }
+      heartbeat_online: {
+        Args: { _user_id: string }
+        Returns: Json
       }
       cancel_banned_seller_trades: {
         Args: Record<PropertyKey, never>

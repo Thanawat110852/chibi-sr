@@ -131,6 +131,31 @@ export function titleFromBadges(badges: string[]): string {
   return hit ? hit.title : "Rookie Collector";
 }
 
+export const ONLINE_RANKS = [
+  { rank: 1, name: "Novice", min: 0, max: 299 },
+  { rank: 2, name: "Apprentice", min: 300, max: 599 },
+  { rank: 3, name: "Knight", min: 600, max: 899 },
+  { rank: 4, name: "Elite", min: 900, max: 1199 },
+  { rank: 5, name: "Champion", min: 1200, max: 1499 },
+  { rank: 6, name: "Master", min: 1500, max: 1799 },
+  { rank: 7, name: "Grandmaster", min: 1800, max: 2099 },
+  { rank: 8, name: "Mythic", min: 2100, max: 2399 },
+  { rank: 9, name: "Immortal", min: 2400, max: 2699 },
+  { rank: 10, name: "Eternal Legend", min: 2700, max: 3000 },
+] as const;
+
+export function onlineRank(points: number) {
+  const safe = Math.max(0, Math.min(3000, Math.floor(points)));
+  return ONLINE_RANKS.find((item) => safe >= item.min && safe <= item.max) ?? ONLINE_RANKS[0];
+}
+
+export function formatOnlineDuration(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  return `${hours} ชั่วโมง ${minutes} นาที`;
+}
+
 /** ระดับการ์ดที่ประกาศ Discovery เมื่อมีคนค้นพบเป็นคนแรก */
 export const DISCOVERY_RARITIES: Rarity[] = ["LSR", "MSR", "TSR", "OSR"];
 

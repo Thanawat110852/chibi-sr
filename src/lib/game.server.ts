@@ -808,6 +808,22 @@ export async function claimOnlineReward(userId: string) {
   await log(userId, "online_reward_mail", { points: ONLINE_REWARD_POINTS });
   return { awarded: true, points: ONLINE_REWARD_POINTS, remaining: ONLINE_REWARD_INTERVAL };
 }
+
+/** บันทึกเวลาออนไลน์ผ่าน RPC ฝั่งฐานข้อมูล */
+export async function heartbeatOnline(userId: string) {
+  await assertNotBanned(userId);
+  const { data, error } = await supabaseAdmin.rpc("heartbeat_online", { _user_id: userId });
+  if (error) throw error;
+  return data as {
+    points: number;
+    rank: number;
+    online_seconds: number;
+    online_seconds_today: number;
+    diamond_reward: number;
+    lucky_reward: number;
+  };
+}
+
 // ==================== ระบบตราอัญเชิญ (Summoning Emblem) ====================
 
 // 1. ระบบซื้อตราอัญเชิญ (หัก 500 SR Point จากฐานข้อมูลจริง)
