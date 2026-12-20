@@ -14,7 +14,6 @@ export const getState = createServerFn({ method: "GET" })
       claims.user_metadata?.full_name,
     );
   });
-
 export const openCard = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { source: "free" | "normal" | "msr" }) => data)
