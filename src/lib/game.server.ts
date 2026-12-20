@@ -94,16 +94,20 @@ export async function exchangeJigsawFor(userId: string, pieces: number) {
     throw new Error(`ต้องใช้ Jigsaw อย่างน้อย ${JIGSAW_PER_POINT} ชิ้น`);
   }
   const usable = pieces - (pieces % JIGSAW_PER_POINT);
-  const p = await getProfileRaw(userId);
-  if (p.jigsaw < usable) throw new Error("Jigsaw ไม่เพียงพอ");
-  const gained = usable / JIGSAW_PER_POINT;
-  const { error } = await supabaseAdmin
-    .from("profiles")
-    .update({ jigsaw: p.jigsaw - usable, sr_points: p.sr_points + gained })
-    .eq("id", userId);
+  const { data, error } = await supabaseAdmin.rpc("exchange_jigsaw", {
+    _user_id: userId,
+    _pieces: usable,
+  });
   if (error) throw error;
-  await log(userId, "jigsaw_exchange", { pieces: usable, gained });
-  return { used: usable, gained };
+  const result = asRecord(data);
+  if (
+    !result ||
+    typeof result["used"] !== "number" ||
+    typeof result["gained"] !== "number"
+  ) {
+    throw new Error("ผลการแลก Jigsaw ไม่ถูกต้อง");
+  }
+  return { used: result["used"], gained: result["gained"] };
 }
 
 
@@ -212,44 +216,26 @@ export async function drawCard(userId: string, pool?: Rarity[]): Promise<OpenRes
     .eq("active", true);
   if (!cards || cards.length === 0) throw new Error("ยังไม่มีการ์ดในระดับนี้");
   const card = cards[Math.floor(Math.random() * cards.length)]!;
+  const { data: opened, error } = await supabaseAdmin.rpc("open_card_atomic", {
+    _user_id: userId,
+    _card_id: card.id,
+  });
+  if (error) throw error;
 
-  const { data: owned } = await supabaseAdmin
-    .from("user_cards")
-    .select("copies")
-    .eq("user_id", userId)
-    .eq("card_id", card.id)
-    .maybeSingle();
-
-  const { data: rate } = await supabaseAdmin
-    .from("drop_rates")
-    .select("fragment_value")
-    .eq("rarity", rarity)
-    .single();
-
-  let pointsGained = 0;
-  let fragmentsGained = 0;
-  if (owned) {
-    fragmentsGained = rate?.fragment_value ?? 1;
-    await supabaseAdmin
-      .from("user_cards")
-      .update({ copies: owned.copies + 1 })
-      .eq("user_id", userId)
-      .eq("card_id", card.id);
-  } else {
-    pointsGained = card.points;
-    await supabaseAdmin.from("user_cards").insert({ user_id: userId, card_id: card.id });
+  const result = asRecord(opened);
+  if (
+    !result ||
+    typeof result["isNew"] !== "boolean" ||
+    typeof result["pointsGained"] !== "number" ||
+    typeof result["fragmentsGained"] !== "number" ||
+    typeof result["firstDiscovery"] !== "boolean"
+  ) {
+    throw new Error("ผลการเปิดการ์ดไม่ถูกต้อง");
   }
-
-  const prof = await getProfileRaw(userId);
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      sr_points: prof.sr_points + pointsGained,
-      fragments: prof.fragments + fragmentsGained,
-    })
-    .eq("id", userId);
-
-  const firstDiscovery = await recordDiscovery(userId, card);
+  const isNew = result["isNew"];
+  const pointsGained = result["pointsGained"];
+  const fragmentsGained = result["fragmentsGained"];
+  const firstDiscovery = result["firstDiscovery"];
   const uniqueTotal = await uniqueCount(userId);
   await maybeCrownFinisher(userId, uniqueTotal);
   await syncBadges(userId);
@@ -257,7 +243,7 @@ export async function drawCard(userId: string, pool?: Rarity[]): Promise<OpenRes
     card_no: card.card_no,
     name: card.name,
     rarity,
-    isNew: !owned,
+    isNew,
     pointsGained,
     fragmentsGained,
   });
@@ -272,7 +258,7 @@ export async function drawCard(userId: string, pool?: Rarity[]): Promise<OpenRes
       image_url: card.image_url,
       description: card.description ?? "",
     },
-    isNew: !owned,
+    isNew,
     pointsGained,
     fragmentsGained,
     uniqueTotal,
@@ -348,10 +334,14 @@ export async function maybeCrownFinisher(userId: string, unique: number) {
   if (unique < TOTAL_CARDS) return;
   const { data } = await supabaseAdmin.from("game_state").select("*").eq("id", true).maybeSingle();
   if (data && !data.first_finisher) {
-    await supabaseAdmin
+    const { data: claimed } = await supabaseAdmin
       .from("game_state")
       .update({ first_finisher: userId, first_finished_at: new Date().toISOString() })
-      .eq("id", true);
+      .eq("id", true)
+      .is("first_finisher", null)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) return;
     await supabaseAdmin.from("profiles").update({ first_finisher: true }).eq("id", userId);
     await supabaseAdmin.from("mail_messages").insert({
       title: "🎉 ผู้สะสมครบ 80 ใบคนแรก!",
@@ -363,34 +353,16 @@ export async function maybeCrownFinisher(userId: string, unique: number) {
 }
 
 export async function spendOpen(userId: string) {
-  const p = await getProfileRaw(userId);
-  if (p.free_opens > 0) {
-    await supabaseAdmin.from("profiles").update({ free_opens: p.free_opens - 1 }).eq("id", userId);
-    return;
-  }
-  if (p.bonus_opens > 0) {
-    await supabaseAdmin.from("profiles").update({ bonus_opens: p.bonus_opens - 1 }).eq("id", userId);
-    return;
-  }
-  throw new Error("สิทธิ์เปิดการ์ดหมดแล้ว ซื้อเพิ่มได้ที่ร้านค้า");
+  const { error } = await supabaseAdmin.rpc("consume_open", { _user_id: userId });
+  if (error) throw error;
 }
 
 export async function applyReward(userId: string, reward: Reward) {
-  const p = await getProfileRaw(userId);
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      sr_points: p.sr_points + (reward.points ?? 0),
-      fragments: p.fragments + (reward.fragments ?? 0),
-      jigsaw: p.jigsaw + (reward.jigsaw ?? 0),
-      bonus_opens: p.bonus_opens + (reward.opens ?? 0),
-      msr_tickets: p.msr_tickets + (reward.msr_packs ?? 0),
-      transfer_tickets: p.transfer_tickets + (reward.transfers ?? 0),
-      lucky_tickets: p.lucky_tickets + (reward.lucky ?? 0),
-      tsr_tickets: p.tsr_tickets + (reward.tsr ?? 0),
-      master_badge: p.master_badge || reward.badge === true,
-    })
-    .eq("id", userId);
+  const { error } = await supabaseAdmin.rpc("apply_profile_reward", {
+    _user_id: userId,
+    _reward: reward as unknown as never,
+  });
+  if (error) throw error;
 
   if (reward.card_no) {
     const { data: card } = await supabaseAdmin
@@ -447,9 +419,6 @@ export function rewardText(r: Reward): string {
 /** ===== Jigsaw รายวัน ===== */
 export async function claimDailyJigsaw(userId: string) {
   const { date } = bkk();
-  const p = await getProfileRaw(userId);
-  if (p.last_jigsaw_date === date) throw new Error("วันนี้รับ Jigsaw ไปแล้ว กลับมาใหม่พรุ่งนี้");
-
   const { data: rates } = await supabaseAdmin
     .from("jigsaw_rates")
     .select("*")
@@ -468,14 +437,17 @@ export async function claimDailyJigsaw(userId: string) {
     }
   }
 
-    const { error } = await supabaseAdmin
-    .from("profiles")
-    .update({ jigsaw: p.jigsaw + amount, last_jigsaw_date: date })
-    .eq("id", userId)
-    .or(`last_jigsaw_date.neq.${date},last_jigsaw_date.is.null`);
+  const { data, error } = await supabaseAdmin.rpc("claim_daily_jigsaw", {
+    _user_id: userId,
+    _date: date,
+    _amount: amount,
+  });
   if (error) throw error;
-  await log(userId, "jigsaw_daily", { amount });
-  return { amount };
+  const result = asRecord(data);
+  if (!result || typeof result["amount"] !== "number") {
+    throw new Error("ผลการรับ Jigsaw รายวันไม่ถูกต้อง");
+  }
+  return { amount: result["amount"] };
 }
 
 /** ===== ร้านค้า ===== */
@@ -525,14 +497,6 @@ export function shopReward(code: string): Reward {
   }
 }
 
-function periodStart(period: string): string | null {
-  const now = new Date();
-  if (period === "day") return new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
-  if (period === "week") return new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
-  if (period === "month") return new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
-  return null;
-}
-
 export async function sendMail(opts: {
   title: string;
   body: string;
@@ -554,84 +518,36 @@ export async function sendMail(opts: {
 }
 
 export async function purchase(userId: string, code: string, friendId?: number | null) {
-  const { GIFT_MARKUP } = await import("./game-data");
   const { data: item } = await supabaseAdmin
     .from("shop_items")
     .select("*")
     .eq("code", code)
     .maybeSingle();
   if (!item || !item.enabled) throw new Error("สินค้านี้ไม่พร้อมจำหน่าย");
-
-  const nowIso = new Date().toISOString();
-  if (item.start_at && item.start_at > nowIso) throw new Error("สินค้ายังไม่เปิดจำหน่าย");
-  if (item.end_at && item.end_at < nowIso) throw new Error("สินค้าปิดจำหน่ายแล้ว");
-
-  const gifting = Boolean(friendId);
-  if (gifting && !item.giftable) throw new Error("สินค้านี้ส่งเป็นของขวัญไม่ได้");
-  const price = gifting ? Math.ceil(item.price * GIFT_MARKUP) : item.price;
-
-  if (item.limit_per_period && item.limit_period !== "none") {
-    const since = periodStart(item.limit_period);
-    let q = supabaseAdmin
-      .from("purchases")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("item_code", code);
-    if (since) q = q.gte("created_at", since);
-    const { count } = await q;
-    if ((count ?? 0) >= item.limit_per_period) throw new Error("ซื้อครบจำนวนที่จำกัดแล้ว");
-  }
-
-  let target: { id: string; display_name: string } | null = null;
-  if (gifting) {
-    const { data: t } = await supabaseAdmin
-      .from("profiles")
-      .select("id, display_name")
-      .eq("friend_id", friendId!)
-      .maybeSingle();
-    if (!t) throw new Error("ไม่พบผู้เล่นที่มี Friend ID นี้");
-    if (t.id === userId) throw new Error("ไม่สามารถส่งของขวัญให้ตัวเองได้");
-    target = t;
-  }
-
-  const p = await getProfileRaw(userId);
-  if (p.sr_points < price) throw new Error("SR Point ไม่เพียงพอ");
-  await supabaseAdmin
-    .from("profiles")
-    .update({ sr_points: p.sr_points - price })
-    .eq("id", userId);
-
   const reward = shopReward(code);
   const text = rewardText(reward);
-
-  if (target) {
-    await sendMail({
-      title: `🎁 ของขวัญจาก ${p.display_name}`,
-      body: `${p.display_name} (ID ${p.friend_id}) ส่ง ${item.name} มาให้คุณ`,
-      reward,
-      targetUser: target.id,
-      sender: p.display_name,
-      kind: "gift",
-    });
-  } else {
-    await applyReward(userId, reward);
-  }
-
-  await supabaseAdmin.from("purchases").insert({
-    user_id: userId,
-    item_code: code,
-    item_name: item.name,
-    price,
-    target_user: target?.id ?? null,
-    detail: { reward, gift: Boolean(target) } as never,
+  const { data, error } = await supabaseAdmin.rpc("purchase_shop_item", {
+    _user_id: userId,
+    _item_code: code,
+    _friend_id: friendId ?? null,
+    _reward: reward as unknown as never,
   });
-  await log(userId, "shop", { item: code, price, reward: text, gift: target?.display_name ?? null });
+  if (error) throw error;
+  const result = asRecord(data);
+  if (
+    !result ||
+    typeof result["name"] !== "string" ||
+    typeof result["price"] !== "number" ||
+    (result["gifted"] !== null && typeof result["gifted"] !== "string")
+  ) {
+    throw new Error("ผลการซื้อสินค้าไม่ถูกต้อง");
+  }
   return {
     ok: true,
-    name: item.name,
-    price,
+    name: result["name"],
+    price: result["price"],
     reward: text,
-    gifted: target?.display_name ?? null,
+    gifted: typeof result["gifted"] === "string" ? result["gifted"] : null,
   };
 }
 
@@ -1076,27 +992,16 @@ export async function sendChatMessage(userId: string, rawText: string) {
   const text = (rawText ?? "").trim();
   if (!text) throw new Error("กรุณากรอกข้อความ");
   if (text.length > 200) throw new Error("ข้อความยาวเกิน 200 ตัวอักษร");
-
-  const profile = await getProfileRaw(userId);
-  const current = await getChatMessages();
-
-  const newMsg: ChatMessage = {
-    id: crypto.randomUUID(),
-    userId,
-    displayName: profile.display_name || "นักสะสม",
-    avatarUrl: profile.avatar_url || null,
-    masterBadge: !!profile.master_badge,
-    firstFinisher: !!profile.first_finisher,
-    message: text,
-    createdAt: new Date().toISOString(),
-  };
-
-  // เก็บล่าสุด 50 ข้อความ
-  const updated = [...current, newMsg].slice(-100);
-
-  await supabaseAdmin
-    .from("app_settings")
-    .upsert({ key: "world_chat", value: updated, updated_at: new Date().toISOString() }, { onConflict: "key" });
-
-  return { ok: true, message: newMsg };
+  const messageId = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const { data, error } = await supabaseAdmin.rpc("send_world_chat", {
+    _user_id: userId,
+    _message_id: messageId,
+    _message: text,
+    _created_at: createdAt,
+  });
+  if (error) throw error;
+  const message = asRecord(data);
+  if (!message) throw new Error("ไม่สามารถส่งข้อความแชทได้");
+  return { ok: true, message };
 }

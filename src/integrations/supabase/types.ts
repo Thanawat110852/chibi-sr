@@ -1273,6 +1273,39 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_open: {
+        Args: { _user_id: string }
+        Returns: string
+      }
+      exchange_jigsaw: {
+        Args: { _pieces: number; _user_id: string }
+        Returns: Json
+      }
+      claim_daily_jigsaw: {
+        Args: { _amount: number; _date: string; _user_id: string }
+        Returns: Json
+      }
+      apply_profile_reward: {
+        Args: { _reward: Json; _user_id: string }
+        Returns: Json
+      }
+      open_card_atomic: {
+        Args: { _card_id: string; _user_id: string }
+        Returns: Json
+      }
+      purchase_shop_item: {
+        Args: { _friend_id: number | null; _item_code: string; _reward: Json; _user_id: string }
+        Returns: Json
+      }
+      send_world_chat: {
+        Args: {
+          _created_at: string
+          _message: string
+          _message_id: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       award_diamonds: {
         Args: { _amount: number; _user_id: string }
         Returns: number
