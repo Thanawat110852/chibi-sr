@@ -563,20 +563,3 @@ export const claimEmblem = createServerFn({ method: "POST" })
     const g = await import("./game.server");
     return await g.claimSummoningEmblem(context.userId, data.cardId);
   });
-// ==================== API แชทโลก ====================
-export const getChatMessages = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async () => {
-    const g = await import("./game.server");
-    return await g.getChatMessages();
-  });
-
-export const sendChatMessage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: { message: string }) => data)
-  .handler(async ({ data, context }) => {
-    const { assertNotBanned } = await import("./profile.server");
-    await assertNotBanned(context.userId);
-    const g = await import("./game.server");
-    return await g.sendChatMessage(context.userId, data.message);
-  });
