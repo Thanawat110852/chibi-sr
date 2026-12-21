@@ -501,7 +501,7 @@ export async function sendMail(opts: {
   await supabaseAdmin.from("mail_messages").insert({
     title: opts.title,
     body: opts.body,
-    reward: opts.reward as unknown as null,
+    reward: opts.reward as any,
     target_user: opts.targetUser ?? null,
     sender: opts.sender ?? "ผู้พัฒนา",
     kind: opts.kind ?? "gift",

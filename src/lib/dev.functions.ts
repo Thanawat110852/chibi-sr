@@ -334,7 +334,7 @@ export const devCreateCode = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("redeem_codes").insert({
       code,
       max_uses: data.max_uses,
-      reward: data.reward as unknown as null,
+      reward: data.reward as any,
       expires_at: data.expires_at || null,
     });
     if (error) throw new Error("โค้ดนี้มีอยู่แล้ว");
@@ -365,7 +365,7 @@ export const devSendMail = createServerFn({ method: "POST" })
     await supabaseAdmin.from("mail_messages").insert({
       title: data.title.trim(),
       body: data.body.trim(),
-      reward: data.reward as unknown as null,
+      reward: data.reward as any,
       target_user: data.target_user || null,
     });
     return { ok: true };
@@ -553,8 +553,9 @@ export const devSaveEmblemSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { price: number; daily_limit: number; new_rate: number; enabled: boolean }) => data)
   .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.requireDeveloper(context.userId);
     const d = await import("./dev.server");
-    await d.assertDev(context.userId);
     return await d.saveEmblemSettings(context.userId, data);
   });
 // ==================== ระบบสุ่มสร้าง Lucky Code ====================
