@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { OpenMode, Reward } from "./game.server";
 
+export const getState = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.getGameState(context.userId);
+  });
+
 export const getGameState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -292,7 +299,12 @@ export const createDirectTrade = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const g = await import("./game.server");
     await g.assertNotBanned(context.userId);
-    return await g.createDirectTrade(context.userId, data.friendId, data.offerCardNo, data.requestCardNo);
+    return await g.createDirectTrade(
+      context.userId,
+      data.friendId,
+      data.offerCardNo,
+      data.requestCardNo,
+    );
   });
 
 export const getDirectTrades = createServerFn({ method: "GET" })
@@ -381,4 +393,185 @@ export const sendChatMessage = createServerFn({ method: "POST" })
     const g = await import("./game.server");
     await g.assertNotBanned(context.userId);
     return await g.sendChatMessage(context.userId, data.message);
+  });
+
+export const heartbeatOnline = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.heartbeatOnline(context.userId);
+  });
+
+export const exchangeFragment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { cardId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.exchangeFragment(context.userId, data.cardId);
+  });
+
+export const exchangeJigsaw = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { pieces: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.exchangeJigsawFor(context.userId, data.pieces);
+  });
+
+export const giftPoints = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { friendId: number; amount: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.giftPoints(context.userId, data.friendId, data.amount);
+  });
+
+export const updateName = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { name: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    return await g.updateName(context.userId, data.name);
+  });
+
+export const getHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.getHistory(context.userId);
+  });
+
+export const getCustomization = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const pf = await import("./profile.server");
+    return await pf.customization(context.userId);
+  });
+
+export const buyBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    const pf = await import("./profile.server");
+    return await pf.buyBackground(context.userId, data.key);
+  });
+
+export const selectBackground = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { key: string }) => data)
+  .handler(async ({ data, context }) => {
+    const pf = await import("./profile.server");
+    return await pf.selectBackground(context.userId, data.key);
+  });
+
+export const setAppTheme = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { theme: string }) => data)
+  .handler(async ({ data, context }) => {
+    const pf = await import("./profile.server");
+    return await pf.setAppTheme(context.userId, data.theme);
+  });
+
+export const uploadAvatar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { dataUrl: string }) => data)
+  .handler(async ({ data, context }) => {
+    const pf = await import("./profile.server");
+    return await pf.uploadAvatar(context.userId, data.dataUrl);
+  });
+
+export const changeFriendId = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    const pf = await import("./profile.server");
+    return await pf.changeFriendId(context.userId);
+  });
+
+export const buyItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { code: string; friendId?: number | null }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.purchase(context.userId, data.code, data.friendId);
+  });
+
+export const buyEmblem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.buySummoningEmblem(context.userId);
+  });
+
+export const getPurchases = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.getPurchases(context.userId);
+  });
+
+export const readMail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { mailId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    return await g.readMail(context.userId, data.mailId);
+  });
+
+export const deleteMail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { mailId: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    return await g.deleteMail(context.userId, data.mailId);
+  });
+
+export const rollEmblemChoices = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.rollSummoningEmblem(context.userId);
+  });
+
+export const getPendingEmblemChoices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    return await g.getPendingEmblemChoices(context.userId);
+  });
+
+export const rollDiamondGacha = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.rollDiamondGacha(context.userId);
+  });
+
+export const createTransfer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { amount: number }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.createTransfer(context.userId, data.amount);
+  });
+
+export const useTransfer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { code: string }) => data)
+  .handler(async ({ data, context }) => {
+    const g = await import("./game.server");
+    await g.assertNotBanned(context.userId);
+    return await g.useTransfer(context.userId, data.code);
   });

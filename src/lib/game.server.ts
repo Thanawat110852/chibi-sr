@@ -28,7 +28,6 @@ export type Reward = {
   background?: string;
 };
 
-
 export function bkk(): { date: string; hour: number } {
   const now = new Date(Date.now() + 7 * 3600 * 1000);
   return {
@@ -38,7 +37,9 @@ export function bkk(): { date: string; hour: number } {
 }
 
 export async function log(userId: string, kind: string, detail: Record<string, never> | object) {
-  await supabaseAdmin.from("activity_log").insert({ user_id: userId, kind, detail: detail as never });
+  await supabaseAdmin
+    .from("activity_log")
+    .insert({ user_id: userId, kind, detail: detail as never });
 }
 
 export async function assertNotBanned(userId: string) {
@@ -57,7 +58,6 @@ export async function assertNotBanned(userId: string) {
     );
   }
 }
-
 
 export async function getProfile(userId: string, email?: string, name?: string) {
   const { data } = await supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle();
@@ -100,16 +100,11 @@ export async function exchangeJigsawFor(userId: string, pieces: number) {
   });
   if (error) throw error;
   const result = asRecord(data);
-  if (
-    !result ||
-    typeof result["used"] !== "number" ||
-    typeof result["gained"] !== "number"
-  ) {
+  if (!result || typeof result["used"] !== "number" || typeof result["gained"] !== "number") {
     throw new Error("ผลการแลก Jigsaw ไม่ถูกต้อง");
   }
   return { used: result["used"], gained: result["gained"] };
 }
-
 
 type Profile = Awaited<ReturnType<typeof getProfileRaw>>;
 async function getProfileRaw(userId: string) {
@@ -133,7 +128,7 @@ export async function refreshDaily(p: Profile): Promise<Profile> {
     free = 3;
     noon = false;
     evening = false;
-    patch['last_reset_date'] = date;
+    patch["last_reset_date"] = date;
   }
   if (hour >= 12 && !noon) {
     free += 2;
@@ -149,9 +144,9 @@ export async function refreshDaily(p: Profile): Promise<Profile> {
     noon !== p.claimed_noon ||
     evening !== p.claimed_evening
   ) {
-    patch['free_opens'] = free;
-    patch['claimed_noon'] = noon;
-    patch['claimed_evening'] = evening;
+    patch["free_opens"] = free;
+    patch["claimed_noon"] = noon;
+    patch["claimed_evening"] = evening;
     const { data, error } = await supabaseAdmin
       .from("profiles")
       .update(patch as never)
@@ -329,7 +324,6 @@ export async function syncBadges(userId: string): Promise<{ badges: string[]; ti
   return { badges, title };
 }
 
-
 export async function maybeCrownFinisher(userId: string, unique: number) {
   if (unique < TOTAL_CARDS) return;
   const { data } = await supabaseAdmin.from("game_state").select("*").eq("id", true).maybeSingle();
@@ -392,13 +386,11 @@ export async function applyReward(userId: string, reward: Reward) {
     }
   }
 
-
   if (reward.background) {
     const pf = await import("./profile.server");
     await pf.grantBackground(userId, reward.background);
   }
 }
-
 
 export function rewardText(r: Reward): string {
   const parts: string[] = [];
@@ -565,13 +557,15 @@ export async function devLog(actor: string, action: string, detail: object) {
   });
 }
 
-
 export async function loadState(userId: string, email?: string, name?: string) {
   const profile = await getProfile(userId, email, name);
   const [cardsRes, ownedRes, ratesRes, shopRes, claimsRes, banRes, roleRes, stateRes, discRes] =
     await Promise.all([
       supabaseAdmin.from("cards").select("*").order("card_no"),
-      supabaseAdmin.from("user_cards").select("card_id, copies, discovered_at").eq("user_id", userId),
+      supabaseAdmin
+        .from("user_cards")
+        .select("card_id, copies, discovered_at")
+        .eq("user_id", userId),
       supabaseAdmin.from("drop_rates").select("*"),
       supabaseAdmin.from("shop_items").select("*").order("sort_order"),
       supabaseAdmin.from("mission_claims").select("mission_key").eq("user_id", userId),
@@ -589,7 +583,6 @@ export async function loadState(userId: string, email?: string, name?: string) {
         .limit(20),
     ]);
 
-
   const owned = ownedRes.data ?? [];
   const unique = owned.length;
   const claimed = (claimsRes.data ?? []).map((c) => c.mission_key);
@@ -606,14 +599,9 @@ export async function loadState(userId: string, email?: string, name?: string) {
     .select("mail_id, read_at, deleted_at")
     .eq("user_id", userId);
   const readIds = new Set((mailClaims ?? []).filter((m) => m.read_at).map((m) => m.mail_id));
-  const deletedIds = new Set(
-    (mailClaims ?? []).filter((m) => m.deleted_at).map((m) => m.mail_id),
-  );
+  const deletedIds = new Set((mailClaims ?? []).filter((m) => m.deleted_at).map((m) => m.mail_id));
   const unreadMail = (mails ?? []).filter(
-    (m) =>
-      !readIds.has(m.id) &&
-      !deletedIds.has(m.id) &&
-      (!m.expires_at || m.expires_at > nowIso),
+    (m) => !readIds.has(m.id) && !deletedIds.has(m.id) && (!m.expires_at || m.expires_at > nowIso),
   ).length;
 
   const pf = await import("./profile.server");
@@ -643,9 +631,7 @@ export async function loadState(userId: string, email?: string, name?: string) {
     rates: ratesRes.data ?? [],
     shop: (shopRes.data ?? []).filter(
       (s) =>
-        s.enabled &&
-        (!s.start_at || s.start_at <= nowIso) &&
-        (!s.end_at || s.end_at >= nowIso),
+        s.enabled && (!s.start_at || s.start_at <= nowIso) && (!s.end_at || s.end_at >= nowIso),
     ),
     missions: MISSIONS.map((m) => ({
       ...m,
@@ -664,10 +650,8 @@ export async function loadState(userId: string, email?: string, name?: string) {
       card_name: d.card_name,
       created_at: d.created_at,
     })),
-
   };
 }
-
 
 export async function requireDeveloper(userId: string) {
   const { data } = await supabaseAdmin
@@ -705,7 +689,7 @@ export async function claimOnlineReward(userId: string) {
     return { awarded: false, points: 0, remaining: decision.remainingSec };
   }
 
-    // award — อัปเดตแบบ atomic: สำเร็จได้แค่ผู้เรียกเดียวต่อรอบ (กันหลายแท็บรับซ้ำ)
+  // award — อัปเดตแบบ atomic: สำเร็จได้แค่ผู้เรียกเดียวต่อรอบ (กันหลายแท็บรับซ้ำ)
   const { data: upd, error } = await supabaseAdmin
     .from("profiles")
     .update({
@@ -1004,4 +988,325 @@ export async function sendChatMessage(userId: string, rawText: string) {
   const message = asRecord(data);
   if (!message) throw new Error("ไม่สามารถส่งข้อความแชทได้");
   return { ok: true, message };
+}
+
+export async function getGameState(userId: string) {
+  return await loadState(userId);
+}
+
+export async function getDropRates() {
+  const { data, error } = await supabaseAdmin.from("drop_rates").select("*").order("rarity");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getJigsawRates() {
+  const { data, error } = await supabaseAdmin.from("jigsaw_rates").select("*");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getCollection(userId: string) {
+  const [cards, owned] = await Promise.all([
+    supabaseAdmin.from("cards").select("*").order("card_no"),
+    supabaseAdmin.from("user_cards").select("card_id,copies,discovered_at").eq("user_id", userId),
+  ]);
+  return { cards: cards.data ?? [], owned: owned.data ?? [] };
+}
+
+export async function getMissions(userId: string) {
+  const state = await loadState(userId);
+  return state.missions;
+}
+
+export async function getShopItems(userId: string) {
+  const state = await loadState(userId);
+  return state.shop;
+}
+
+export async function getRanking() {
+  const { data, error } = await supabaseAdmin
+    .from("profiles")
+    .select("id,display_name,avatar_url,friend_id,sr_points,master_badge,first_finisher")
+    .order("sr_points", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function updateProfile(
+  userId: string,
+  patch: { displayName?: string; avatarUrl?: string | null },
+) {
+  const update: Record<string, unknown> = {};
+  if (patch.displayName !== undefined) update.display_name = patch.displayName.trim();
+  if (patch.avatarUrl !== undefined) update.avatar_url = patch.avatarUrl;
+  if (Object.keys(update).length === 0) return await getProfile(userId);
+  const { error } = await supabaseAdmin.from("profiles").update(update).eq("id", userId);
+  if (error) throw error;
+  return await getProfile(userId);
+}
+
+export async function updateName(userId: string, name: string) {
+  const displayName = name.trim();
+  if (!displayName) throw new Error("กรุณากรอกชื่อ");
+  if (displayName.length > 30) throw new Error("ชื่อยาวเกิน 30 ตัวอักษร");
+  const { error } = await supabaseAdmin
+    .from("profiles")
+    .update({ display_name: displayName })
+    .eq("id", userId);
+  if (error) throw error;
+  await log(userId, "profile_name", { name: displayName });
+  return { ok: true, name: displayName };
+}
+
+export async function getHistory(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("activity_log")
+    .select("kind,detail,created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getPurchases(userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("purchases")
+    .select("id,item_code,item_name,price,detail,created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function giftPoints(userId: string, friendId: number, amount: number) {
+  if (!Number.isInteger(friendId) || friendId <= 0) throw new Error("Friend ID ไม่ถูกต้อง");
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error("จำนวนคะแนนไม่ถูกต้อง");
+  const [{ data: sender, error: senderError }, { data: receiver, error: receiverError }] =
+    await Promise.all([
+      supabaseAdmin.from("profiles").select("sr_points,display_name").eq("id", userId).single(),
+      supabaseAdmin
+        .from("profiles")
+        .select("id,display_name")
+        .eq("friend_id", friendId)
+        .maybeSingle(),
+    ]);
+  if (senderError) throw senderError;
+  if (receiverError) throw receiverError;
+  if (!receiver) throw new Error("ไม่พบผู้เล่นที่มี Friend ID นี้");
+  if (receiver.id === userId) throw new Error("ไม่สามารถส่งคะแนนให้ตัวเองได้");
+  if ((sender?.sr_points ?? 0) < amount) throw new Error("SR Point ไม่เพียงพอ");
+  const [debit, credit] = await Promise.all([
+    supabaseAdmin
+      .from("profiles")
+      .update({ sr_points: sender.sr_points - amount })
+      .eq("id", userId),
+    supabaseAdmin.rpc("apply_profile_reward", {
+      _user_id: receiver.id,
+      _reward: { points: amount },
+    }),
+  ]);
+  if (debit.error) throw debit.error;
+  if (credit.error) throw credit.error;
+  await Promise.all([
+    log(userId, "gift_sent", { friendId, amount, to: receiver.display_name }),
+    log(receiver.id, "gift_received", { friendId: friendId, amount, from: sender.display_name }),
+  ]);
+  return { ok: true, amount, to: receiver.display_name };
+}
+
+export async function exchangeFragment(userId: string, cardId: string) {
+  const [{ data: card, error: cardError }, { data: profile, error: profileError }] =
+    await Promise.all([
+      supabaseAdmin.from("cards").select("id,card_no,name,rarity").eq("id", cardId).maybeSingle(),
+      supabaseAdmin.from("profiles").select("fragments").eq("id", userId).single(),
+    ]);
+  if (cardError) throw cardError;
+  if (profileError) throw profileError;
+  if (!card) throw new Error("ไม่พบการ์ด");
+  const { data: owned } = await supabaseAdmin
+    .from("user_cards")
+    .select("copies")
+    .eq("user_id", userId)
+    .eq("card_id", card.id)
+    .maybeSingle();
+  if (owned) throw new Error("คุณมีการ์ดใบนี้อยู่แล้ว");
+  const { data: rate, error: rateError } = await supabaseAdmin
+    .from("drop_rates")
+    .select("exchange_cost")
+    .eq("rarity", card.rarity)
+    .maybeSingle();
+  if (rateError) throw rateError;
+  const cost = rate?.exchange_cost ?? 0;
+  if (!cost) throw new Error("ไม่สามารถแลกการ์ดระดับนี้ได้");
+  if ((profile?.fragments ?? 0) < cost) throw new Error("Fragment ไม่เพียงพอ");
+  const [{ error: debitError }, { error: addError }] = await Promise.all([
+    supabaseAdmin
+      .from("profiles")
+      .update({ fragments: profile.fragments - cost })
+      .eq("id", userId),
+    supabaseAdmin.from("user_cards").insert({ user_id: userId, card_id: card.id, copies: 1 }),
+  ]);
+  if (debitError) throw debitError;
+  if (addError) throw addError;
+  await recordDiscovery(userId, card as never);
+  await log(userId, "fragment_exchange", { card: card.name, cost });
+  return { ok: true, name: card.name, cost };
+}
+
+export async function getMail(userId: string) {
+  const [{ data: mails, error: mailError }, { data: claims, error: claimError }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("mail_messages")
+        .select("*")
+        .or(`target_user.is.null,target_user.eq.${userId}`)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin.from("mail_claims").select("*").eq("user_id", userId),
+    ]);
+  if (mailError) throw mailError;
+  if (claimError) throw claimError;
+  const now = Date.now();
+  return (mails ?? [])
+    .map((mail) => {
+      const claim = (claims ?? []).find((c) => c.mail_id === mail.id);
+      const expired = Boolean(mail.expires_at && new Date(mail.expires_at).getTime() < now);
+      const reward = (mail.reward ?? {}) as Reward;
+      return {
+        ...mail,
+        read: Boolean(claim?.read_at),
+        claimed: Boolean(claim?.claimed_at),
+        deleted: Boolean(claim?.deleted_at),
+        expired,
+        hasReward: Object.keys(reward).length > 0,
+        rewardText: rewardText(reward),
+        trade: null,
+      };
+    })
+    .filter((mail) => !mail.deleted);
+}
+
+export async function readMail(userId: string, mailId: string) {
+  const now = new Date().toISOString();
+  const { error } = await supabaseAdmin
+    .from("mail_claims")
+    .upsert({ mail_id: mailId, user_id: userId, read_at: now }, { onConflict: "mail_id,user_id" });
+  if (error) throw error;
+  return { ok: true };
+}
+
+export async function deleteMail(userId: string, mailId: string) {
+  const now = new Date().toISOString();
+  const { error } = await supabaseAdmin
+    .from("mail_claims")
+    .upsert(
+      { mail_id: mailId, user_id: userId, deleted_at: now },
+      { onConflict: "mail_id,user_id" },
+    );
+  if (error) throw error;
+  return { ok: true };
+}
+
+export async function redeemCode(userId: string, code: string) {
+  const normalized = code.trim();
+  if (!normalized) throw new Error("กรุณากรอกโค้ด");
+  const { data: redeem, error } = await supabaseAdmin
+    .from("redeem_codes")
+    .select("*")
+    .eq("code", normalized)
+    .maybeSingle();
+  if (error) throw error;
+  if (!redeem) throw new Error("ไม่พบโค้ดนี้");
+  if (!redeem.enabled) throw new Error("โค้ดนี้ปิดใช้งาน");
+  if (redeem.expires_at && new Date(redeem.expires_at).getTime() < Date.now())
+    throw new Error("โค้ดนี้หมดอายุ");
+  if (redeem.used_count >= redeem.max_uses) throw new Error("โค้ดนี้ถูกใช้ครบแล้ว");
+  const { data: already } = await supabaseAdmin
+    .from("code_redemptions")
+    .select("id")
+    .eq("code_id", redeem.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (already) throw new Error("คุณใช้โค้ดนี้ไปแล้ว");
+  await applyReward(userId, (redeem.reward ?? {}) as Reward);
+  await Promise.all([
+    supabaseAdmin.from("code_redemptions").insert({ code_id: redeem.id, user_id: userId }),
+    supabaseAdmin
+      .from("redeem_codes")
+      .update({ used_count: redeem.used_count + 1 })
+      .eq("id", redeem.id),
+  ]);
+  await log(userId, "redeem_code", {
+    code: normalized,
+    reward: rewardText((redeem.reward ?? {}) as Reward),
+  });
+  return { ok: true, reward: rewardText((redeem.reward ?? {}) as Reward) };
+}
+
+export async function createTransfer(userId: string, amount: number) {
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error("จำนวนคะแนนต้องมากกว่า 0");
+  const { data: profile, error } = await supabaseAdmin
+    .from("profiles")
+    .select("sr_points,transfer_tickets")
+    .eq("id", userId)
+    .single();
+  if (error) throw error;
+  if ((profile.transfer_tickets ?? 0) < 1) throw new Error("ต้องมี Ticket โอนคะแนน");
+  if ((profile.sr_points ?? 0) < amount) throw new Error("SR Point ไม่เพียงพอ");
+  const code = `TR-${Math.floor(100000 + Math.random() * 900000)}`;
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { error: insertError } = await supabaseAdmin.from("transfer_codes").insert({
+    code,
+    from_user: userId,
+    amount,
+    expires_at: expiresAt,
+  });
+  if (insertError) throw insertError;
+  await supabaseAdmin.rpc("apply_profile_reward", {
+    _user_id: userId,
+    _reward: { points: -amount, transfers: -1 } as unknown as never,
+  });
+  await log(userId, "transfer_create", { code, amount });
+  return { ok: true, code };
+}
+
+export async function useTransfer(userId: string, code: string) {
+  const normalized = code.trim();
+  const { data: transfer, error } = await supabaseAdmin
+    .from("transfer_codes")
+    .select("*")
+    .eq("code", normalized)
+    .maybeSingle();
+  if (error) throw error;
+  if (!transfer) throw new Error("ไม่พบรหัสโอน");
+  if (transfer.used_by || transfer.used_at) throw new Error("รหัสโอนถูกใช้แล้ว");
+  if (new Date(transfer.expires_at).getTime() < Date.now()) throw new Error("รหัสโอนหมดอายุ");
+  if (transfer.from_user === userId) throw new Error("ไม่สามารถรับรหัสโอนของตัวเอง");
+  await supabaseAdmin.rpc("apply_profile_reward", {
+    _user_id: userId,
+    _reward: { points: transfer.amount } as unknown as never,
+  });
+  const { error: useError } = await supabaseAdmin
+    .from("transfer_codes")
+    .update({ used_by: userId, used_at: new Date().toISOString() })
+    .eq("id", transfer.id)
+    .is("used_by", null);
+  if (useError) throw useError;
+  await log(userId, "transfer_receive", { code: normalized, amount: transfer.amount });
+  return { ok: true, amount: transfer.amount };
+}
+
+export async function claimMail(userId: string, mailId: string) {
+  const ms = await import("./mail.server");
+  const reward = await ms.claimMailReward(userId, mailId);
+  return { ok: true, reward };
+}
+
+export async function claimAllMail(userId: string) {
+  const ms = await import("./mail.server");
+  const count = await ms.claimAllMailRewards(userId);
+  return { ok: true, count };
 }
